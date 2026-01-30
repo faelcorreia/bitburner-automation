@@ -43,21 +43,25 @@ class HWGW {
      */
     constructor(ns) {
         this.ns = ns;
+        // Disable spamming methods on log
         for (let i in LOG_DISABLED_METHODS) {
             ns.disableLog(LOG_DISABLED_METHODS[i]);
         };
         this.utils = new Utils(ns);
         this.utils.killOthers();
+        
+        // Important objects
         this.usableServers = {};
         this.targets = {};
         this.usableServersSorted = [];
         this.targetsSorted = [];
         this.queue = [];
 
-        this.#refreshServers(true);
+        // Refresh network data, but resetting everything
+        this.#refreshNetwork(true);
     }
 
-    #refreshServers(reset_network = false) {
+    #refreshNetwork(reset_network = false) {
         this.servers = this.utils.getServers()
         this.networkRam = 0;
 
@@ -134,6 +138,7 @@ class HWGW {
         let moneyAvailable = this.ns.getServerMoneyAvailable(targetName);
         let maxMoney = this.ns.getServerMaxMoney(targetName);
 
+        // Check if prioritize security decrease, money increase or straight up hacking
         if (securityLevel > minSecurityLevel) {
             weakenHackDelay = 0;
             mode = MODES.SECURITY;
@@ -151,6 +156,8 @@ class HWGW {
             mode = MODES.STABLE;
             last = PHASES.WEAKEN_GROW;
         }
+
+        // Keep important params for batches strategy
         let stableCycleTime = weakenTime + (weakenGrowDelay);
         let params = {
             phases: {
@@ -204,25 +211,30 @@ class HWGW {
         // Security mode: all threads to weaken
         if (mode === MODES.SECURITY) {
             let maximumThreads = Math.floor(this.networkRam / hackingScripts.hwgwWeaken.ram);
+            // Not enough threads for strategy
             if (maximumThreads <= 0) {
                 return false;
             }
+            // Needed threads for maximum security decrease
             let neededThreads = Math.ceil((target.params.securityLevel - target.params.minSecurityLevel) / this.ns.weakenAnalyze(1));
             weakenHackThreads = neededThreads;
             if (maximumThreads < neededThreads) {
                 weakenHackThreads = maximumThreads;
             }
         }
+
         // Money mode: most threads to grow, with security fixed with weaken
         else if (mode === MODES.MONEY) {
             let ratioGrowWeaken = this.ns.weakenAnalyze(1) / this.ns.growthAnalyzeSecurity(1);
             let growPerBlock = Math.floor(ratioGrowWeaken);
             let cycleRam = (hackingScripts.hwgwGrow.ram * growPerBlock) + hackingScripts.hwgwWeaken.ram;
             let maximumBlocks = Math.floor(this.networkRam / cycleRam);
+            // Not enough blocks for strategy
             if (maximumBlocks <= 0) {
                 return false;
             }
             let neededGrowThreads = Math.ceil(this.ns.growthAnalyze(target.name, target.params.maxMoney / target.params.moneyAvailable));
+            // Needed blocks for maximum money increase
             let neededBlocks = Math.ceil(neededGrowThreads / growPerBlock)
 
             growThreads = neededGrowThreads;
@@ -240,7 +252,7 @@ class HWGW {
             let found = false;
             let totalRam = 0;
             let hackFraction = DEFAULT_HACK_FRACTION;
-            // Try to get all the money or break if allocated RAM is not enough
+            // Try to get all the money or the smallest quantity possible
             while (hackFraction > 0) {
                 let tmpHackThreads = Math.max(1, Math.floor(hackFraction / this.ns.hackAnalyze(target.name)));
                 let growFactor = 1 / (1 - (tmpHackThreads * this.ns.hackAnalyze(target.name)));
@@ -280,8 +292,8 @@ class HWGW {
      * @returns {boolean} if threads were scheduled
      */
     deployTarget(target) {
-        // Recalculate network RAM
-        this.#refreshServers();
+        // Refresh network, not resetting current state
+        this.#refreshNetwork();
         this.#calculateParams(target);
         let threadsRet = this.#calculateThreads(target);
         if (!threadsRet) {
@@ -302,6 +314,7 @@ class HWGW {
                 if (!(serverName in availableRam)) {
                     availableRam[serverName] = server.availableRam;
                 }
+                // Try to schedule maximum threads on the current server
                 let maximumThreads = Math.floor(availableRam[serverName] / target.params.phases[phase].script.ram);
                 let scheduledThreads = 0;
                 if (maximumThreads > 0) {
@@ -330,6 +343,7 @@ class HWGW {
                 }
             }
         }
+        // Can't schedule all threads needed for selected mode 
         if (notScheduledThreads > 0) {
             return false;
         }
@@ -342,9 +356,10 @@ class HWGW {
             let phase = deploySchedule[i].phase;
             target.params.lastCount += target.params.last === phase ? 1 : 0;
 
+            // Exec
             this.exec(script.path, serverName, threads, ...args);
 
-            this.#refreshServers();
+            this.#refreshNetwork();
         }
         return true;
     }
@@ -370,7 +385,7 @@ class HWGW {
         let lastCount = {};
         // Clean all data from the default port
         this.ns.clearPort(DEFAULT_PORT);
-        // Iterate over all targets
+        // Iterate over queue (all targets in this moment)
         let queueSize = this.queue.length;
         for (let i = 0; i < queueSize;) {
             let target = this.queue.pop();
@@ -394,6 +409,7 @@ class HWGW {
             let finishedPhase = finished[1];
             let target = this.targets[finishedTargetName];
             lastCount[finishedTargetName] += finishedPhase == target.params.last ? 1 : 0;
+            // All last phases scheduled finished
             if (lastCount[finishedTargetName] == target.params.lastCount) {
                 lastCount[finishedTargetName] = 0;
                 // Wait a little bit
@@ -409,6 +425,7 @@ class HWGW {
                     this.ns.print("Not enough RAM for " + queuedTarget.name);
                     this.queue.push(queuedTarget);
                 }
+                // Print queue
                 this.ns.print("Queue: " + this.queue);
             }
         }
