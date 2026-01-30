@@ -2,7 +2,7 @@
 
 /** @param {NS} ns */
 export async function main(ns) {
-    cmd = ns.flags([
+    let cmd = ns.flags([
         ["keep", false]
     ])
     let keep = cmd.keep;
