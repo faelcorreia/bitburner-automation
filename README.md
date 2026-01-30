@@ -1,0 +1,30 @@
+# Bitburner automation
+
+## Overview
+
+Bitburner is a programming game. Players can write scripts in JavaScript to automate tasks, hack servers, and grow their wealth.
+
+The idea here is registry all the knowledge gathered while playing this.
+
+A lot still needed to implement.
+
+## Scripts
+
+The following scripts are located in the repository root. Short descriptions explain their purpose and typical usage.
+
+- `all.js`: Simple orchestrator that runs the main automation scripts (`autocrack.js`, `spender.js`, `hwgw.js`).
+- `autocrack.js`: Automatically finds and cracks servers across the network using the hacking utilities. Supports a `--loop` flag to run continuously with a configurable delay.
+- `spender.js`: Automated spending manager that allocates a percentage of player money to server upgrades and Hacknet purchases. Supports `--loop` to run periodically and `--keep` to reserve funds for buying programs.
+- `hwgw.js`: Implements the distributed Hack/Weaken/Grow (HW/GW) batching strategy. Calculates timings and threads, schedules batches across available servers, and synchronizes phase completion through a port.
+- `getfiles.js`: Lists files on all servers and can copy a sequence of `connect` commands for a specified server to the clipboard (use `--server` to choose the target).
+- `servers.js`: Prints a table of server information (root access, hackable, running hacking threads, money/security percentages, RAM, weaken time). Can run in a loop for live updates.
+
+### Usage
+
+```bash
+run <script_name.js>
+```
+
+## Acknowledgments
+
+- Thanks to the Bitburner community. What an amazing game.

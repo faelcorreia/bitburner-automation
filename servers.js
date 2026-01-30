@@ -24,7 +24,10 @@ function isSelectedType(server, type, purchasedServers, ns) {
             selected = ns.hasRootAccess(server);
             break;
         case "usable":
-            selected = purchasedServers.indexOf(server) > -1 || ns.hasRootAccess(server) && ns.getServerMaxRam(server) > 0;
+            selected = purchasedServers.indexOf(server) > -1 || (ns.hasRootAccess(server) && ns.getServerMaxRam(server) > 0);
+            break;
+        case "purchased":
+            selected = purchasedServers.indexOf(server) > -1;
             break;
         case "all":
             selected = true;
