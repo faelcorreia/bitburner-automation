@@ -58,9 +58,29 @@ class HWGW {
         this.usableServersSorted = [];
         this.targetsSorted = [];
         this.queue = [];
+        // Targets currently being attacked (set of target names)
+        this.attackingTargets = new Set();
 
         // Refresh network data, but resetting everything
         this.#refreshNetwork(true);
+    }
+
+    /**
+     * Returns true if all targets with stableCycleTime < MAXIMUM_STABLE_CYCLE_TIME
+     * are currently being attacked.
+     * @returns {boolean}
+     */
+    #allShortCycleBeingAttacked() {
+        for (let targetName in this.targets) {
+            let target = this.targets[targetName];
+            if (!target.params) continue;
+            if (target.params.stableCycleTime < MAXIMUM_STABLE_CYCLE_TIME) {
+                if (!this.attackingTargets.has(targetName)) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     #refreshNetwork(reset_network = false) {
@@ -287,13 +307,11 @@ class HWGW {
     }
 
     /**
-     * Deploy attack to target on the network
-     * @param {object} target target
-     * @returns {boolean} if threads were scheduled
+     * Attempt to deploy a target using the current network state (no refresh).
+     * Returns true if scheduled successfully.
+     * @param {object} target
      */
-    deployTarget(target) {
-        // Refresh network, not resetting current state
-        this.#refreshNetwork();
+    #attemptDeploy(target) {
         this.#calculateParams(target);
         let threadsRet = this.#calculateThreads(target);
         if (!threadsRet) {
@@ -361,7 +379,38 @@ class HWGW {
 
             this.#refreshNetwork();
         }
+        this.attackingTargets.add(target.name);
         return true;
+    }
+
+    /**
+     * Deploy attack to target on the network
+     * @param {object} target target
+     * @returns {boolean} if threads were scheduled
+     */
+    deployTarget(target) {
+        // Refresh network, not resetting current state
+        this.#refreshNetwork();
+
+        // If all short-cycle targets are currently being attacked, try to deploy
+        // one additional target (using the up-to-date list of targets).
+        let queuedNames = new Set(this.queue.map(t => t.name));
+        if (this.#allShortCycleBeingAttacked()) {
+            for (let i = 0; i < this.targetsSorted.length; i++) {
+                let targetName = this.targetsSorted[i];
+                if (queuedNames.has(targetName) || this.attackingTargets.has(targetName)) continue;
+                let target = this.targets[targetName];
+                // Attempt to schedule this target without triggering another refresh
+                if (this.#attemptDeploy(target)) {
+                    this.ns.print("Extra deploy scheduled for " + targetName);
+                    break; // schedule only one extra target
+                }
+            }
+        }
+
+        // Mark this target as no longer being attacked (end of batch)
+        this.attackingTargets.delete(target.name);
+        return this.#attemptDeploy(target);
     }
 
     /**
