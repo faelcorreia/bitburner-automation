@@ -21,8 +21,8 @@ const PHASES = Object.freeze({
 });
 // Maximum stable cycle time in millis
 const MAXIMUM_STABLE_CYCLE_TIME = 5 * 60 * 1000;
-const DEFAULT_HACK_FRACTION = 0.99;
-const DEFAULT_HACK_FRACTION_STEP = 0.1;
+const START_HACK_FRACTION = 0.99;
+const HACK_FRACTION_STEP = 0.1;
 const LOG_DISABLED_METHODS = [
     "scan",
     "sleep",
@@ -278,7 +278,7 @@ class HWGW {
         else {
             let found = false;
             let totalRam = 0;
-            let hackFraction = DEFAULT_HACK_FRACTION;
+            let hackFraction = START_HACK_FRACTION;
             // Try to get all the money or the smallest quantity possible
             while (hackFraction > 0) {
                 let tmpHackThreads = Math.max(1, Math.floor(hackFraction / this.ns.hackAnalyze(target.name)));
@@ -301,8 +301,9 @@ class HWGW {
                     growThreads = tmpGrowThreads;
                     weakenGrowThreads = tmpWeakenGrowThreads;
                     found = true;
+                    break;
                 }
-                hackFraction -= DEFAULT_HACK_FRACTION_STEP;
+                hackFraction -= HACK_FRACTION_STEP;
             }
             if (!found) {
                 return false;
