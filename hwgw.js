@@ -19,11 +19,6 @@ const PHASES = Object.freeze({
     HACK: "hack",
     GROW: "grow"
 });
-// Deploy mode
-const DEPLOY_MODES = Object.freeze({
-    SINGLE: "single",
-    MULTIPLE: "multiple"
-})
 const DEFAULT_HACK_FRACTION = 0.99;
 const DEFAULT_HACK_FRACTION_STEP = 0.1;
 const LOG_DISABLED_METHODS = [
@@ -57,10 +52,12 @@ class HWGW {
         this.targets = {};
         this.usableServersSorted = [];
         this.targetsSorted = [];
-        this.refreshServers(true);
+        this.queue = [];
+
+        this.#refreshServers(true);
     }
 
-    refreshServers(reset_network = false) {
+    #refreshServers(reset_network = false) {
         this.servers = this.utils.getServers()
         this.networkRam = 0;
 
@@ -100,6 +97,7 @@ class HWGW {
                     };
                     this.#calculateParams(target);
                     this.targets[server] = target;
+                    this.queue.push(target);
                 }
             }
         }
@@ -188,16 +186,6 @@ class HWGW {
             moneyRate: (this.ns.hackAnalyze(targetName) * moneyAvailable) / stableCycleTime
         }
         target.params = params;
-    }
-
-    #calculateNetworkRam() {
-        this.networkRam = 0;
-        for (let serverName in this.usableServers) {
-            let server = this.usableServers[serverName];
-            let availableRam = this.utils.getAvailableRam(serverName);
-            server.availableRam = availableRam;
-            this.networkRam += availableRam;
-        }
     }
 
     /**
@@ -293,7 +281,7 @@ class HWGW {
      */
     deployTarget(target) {
         // Recalculate network RAM
-        this.#calculateNetworkRam();
+        this.#refreshServers();
         this.#calculateParams(target);
         let threadsRet = this.#calculateThreads(target);
         if (!threadsRet) {
@@ -356,7 +344,7 @@ class HWGW {
 
             this.exec(script.path, serverName, threads, ...args);
 
-            this.#calculateNetworkRam();
+            this.#refreshServers();
         }
         return true;
     }
@@ -371,28 +359,28 @@ class HWGW {
     exec(path, serverName, threads, ...args) {
         let pid = this.ns.exec(path, serverName, threads, ...args);
         if (pid == 0) {
-            this.ns.tprint("Not possible to start " + path + " on " + serverName + " with " + threads + " threads and args " + args);
+            this.ns.print("Not possible to start " + path + " on " + serverName + " with " + threads + " threads and args " + args);
         }
     }
 
     /**
     * Create loop to deploy continuously
-    * @param {DEPLOY_MODES} deployMode 
     */
-    async deploy(deployMode) {
-        let queue = [];
+    async deploy() {
         let lastCount = {};
         // Clean all data from the default port
         this.ns.clearPort(DEFAULT_PORT);
         // Iterate over all targets
-        let subTargets = deployMode === DEPLOY_MODES.SINGLE ? this.targetsSorted.slice(0, 1) : this.targetsSorted;
-        for (let i in subTargets) {
-            let targetName = subTargets[i];
-            lastCount[targetName] = 0;
-            let target = this.targets[targetName];
+        let queueSize = this.queue.length;
+        for (let i = 0; i < queueSize;) {
+            let target = this.queue.pop();
+            lastCount[target.name] = 0;
             if (!this.deployTarget(target)) {
                 this.ns.print("Not enough RAM for " + target.name);
-                queue.push(target);
+                this.queue.push(target);
+                i++;
+            } else {
+                queueSize -= 1;
             }
         }
         while (true) {
@@ -413,15 +401,15 @@ class HWGW {
                 // Deploy again
                 if (!this.deployTarget(target)) {
                     this.ns.print("Not enough RAM for " + target.name);
-                    queue.push(target);
+                    this.queue.push(target);
                 }
                 // Try to schedule a queued target after phase finished
-                let queuedTarget = queue.shift();
+                let queuedTarget = this.queue.shift();
                 if (queuedTarget && !this.deployTarget(queuedTarget)) {
                     this.ns.print("Not enough RAM for " + queuedTarget.name);
-                    queue.push(queuedTarget);
+                    this.queue.push(queuedTarget);
                 }
-                this.ns.print("Queue: " + queue);
+                this.ns.print("Queue: " + this.queue);
             }
         }
     }
@@ -433,10 +421,5 @@ export async function main(ns) {
     let hwgw = new HWGW(ns);
     ns.tprint("Using " + ns.formatRam(hwgw.utils.getCurrentScriptRAMUsage()) + " of RAM");
 
-    let cmd = ns.flags([
-        ["mode", DEPLOY_MODES.MULTIPLE]
-    ])
-    let deployMode = cmd.mode;
-
-    await hwgw.deploy(deployMode);
+    await hwgw.deploy();
 };
