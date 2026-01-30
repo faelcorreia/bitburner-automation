@@ -19,6 +19,8 @@ const PHASES = Object.freeze({
     HACK: "hack",
     GROW: "grow"
 });
+// Maximum stable cycle time in millis
+const MAXIMUM_STABLE_CYCLE_TIME = 5 * 60 * 1000;
 const DEFAULT_HACK_FRACTION = 0.99;
 const DEFAULT_HACK_FRACTION_STEP = 0.1;
 const LOG_DISABLED_METHODS = [
@@ -49,7 +51,7 @@ class HWGW {
         };
         this.utils = new Utils(ns);
         this.utils.killOthers();
-        
+
         // Important objects
         this.usableServers = {};
         this.targets = {};
@@ -101,18 +103,16 @@ class HWGW {
                     };
                     this.#calculateParams(target);
                     this.targets[server] = target;
-                    this.queue.push(target);
+                    if (target.params.stableCycleTime < MAXIMUM_STABLE_CYCLE_TIME) {
+                        this.queue.push(target);
+                    } else {
+                        this.ns.print("Not queueing " + target.name + " in this moment; too long stable cycle time")
+                    }
                 }
             }
         }
         this.targetsSorted = Object.keys(this.targets);
         this.targetsSorted.sort((a, b) => {
-            if (this.targets[a].params.stableCycleTime >= 5 * 60 * 1000) {
-                return 1;
-            }
-            if (this.targets[b].params.stableCycleTime >= 5 * 60 * 1000) {
-                return -1;
-            }
             this.targets[b].params.moneyRate - this.targets[a].params.moneyRate;
         })
     }
@@ -387,15 +387,12 @@ class HWGW {
         this.ns.clearPort(DEFAULT_PORT);
         // Iterate over queue (all targets in this moment)
         let queueSize = this.queue.length;
-        for (let i = 0; i < queueSize;) {
+        for (let i = 0; i < queueSize; i++) {
             let target = this.queue.pop();
             lastCount[target.name] = 0;
             if (!this.deployTarget(target)) {
                 this.ns.print("Not enough RAM for " + target.name);
                 this.queue.push(target);
-                i++;
-            } else {
-                queueSize -= 1;
             }
         }
         while (true) {

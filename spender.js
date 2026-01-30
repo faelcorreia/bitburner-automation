@@ -4,7 +4,7 @@ import { Servers } from "./lib/servers";
 import { Hacknet } from "./lib/hacknet";
 import { Utils } from "lib/utils";
 
-const DEFAULT_ALLOWED_PERCENTAGE = 1;
+const ALLOWED_PERCENTAGE = 1;
 
 // Default delay in minutes to run again
 const LOOP_DELAY = 5;
@@ -30,12 +30,9 @@ export async function main(ns) {
 
     // Argument flags
     let cmd = ns.flags([
-        ['percent', DEFAULT_ALLOWED_PERCENTAGE],
         ['loop', false],
-        ['deploy', false],
         ['keep', false]
     ]);
-    let allowedPercentage = cmd.percent;
     let loop = cmd.loop;
     let keepMoneyForProgram = cmd.keep;
 
@@ -45,60 +42,62 @@ export async function main(ns) {
         print = ns.print;
     }
 
-    // Defining budget
-    let currentMoney = ns.getPlayer().money;
-
-    // Checking the next program upgrade and removing this from the budget
-    if (keepMoneyForProgram) {
-        let programs = utils.getPrograms();
-        let programPriceToWait = Number.POSITIVE_INFINITY;
-        let programToWait = null;
-        for (let program in programs) {
-            if (!programs[program].present) {
-                if (programs[program].price < programPriceToWait) {
-                    programPriceToWait = programs[program].price;
-                    programToWait = programs[program].name;
-                }
-            }
-        }
-        if (programToWait != null) {
-            if (currentMoney > programPriceToWait) {
-                currentMoney -= programPriceToWait;
-                print("Keeping $" + ns.formatNumber(programPriceToWait) + " for " + programToWait);
-            } else {
-                print("Next program's price to buy is greater than current money (" + programToWait + ": $" + ns.formatNumber(programPriceToWait) + ")");
-                ns.exit();
-            }
-        }
-    }
-
-    // Defining budget
-    let budget = currentMoney * allowedPercentage;
-    let serversBudget = budget * 0.5;
-    let hacknetBudget = budget * 0.5;
-    print("Using " + ns.formatPercent(budget / ns.getPlayer().money) + " ($" + ns.formatNumber(budget) + ") of current money");
-    print("Budget for servers: $" + ns.formatNumber(serversBudget))
-    print("Budget for Hacknet: $" + ns.formatNumber(hacknetBudget))
-    print("---")
-
     // Creating objects
     let servers = new Servers(ns, print);
     let hacknet = new Hacknet(ns, print);
 
     // Starting Spender
     while (true) {
-        print("Starting server management...");
-        let spentOnServers = servers.manageServers(serversBudget);
-        if (spentOnServers == 0) {
-            print("No upgrade or purchase possible with defined budget")
+        // Defining budget
+        let currentMoney = ns.getPlayer().money;
+
+        // Checking the next program upgrade and removing this from the budget
+        if (keepMoneyForProgram) {
+            let programs = utils.getPrograms();
+            let programPriceToWait = Number.POSITIVE_INFINITY;
+            let programToWait = null;
+            for (let program in programs) {
+                if (!programs[program].present) {
+                    if (programs[program].price < programPriceToWait) {
+                        programPriceToWait = programs[program].price;
+                        programToWait = programs[program].name;
+                    }
+                }
+            }
+            if (programToWait != null) {
+                if (currentMoney > programPriceToWait) {
+                    currentMoney -= programPriceToWait;
+                    print("Keeping $" + ns.formatNumber(programPriceToWait) + " for " + programToWait);
+                } else {
+                    currentMoney = 0;
+                    print("Next program's price to buy is greater than current money (" + programToWait + ": $" + ns.formatNumber(programPriceToWait) + ")");
+                }
+            }
         }
-        if ((serversBudget - spentOnServers) > 0) {
-            print("Budget not used by servers ($" + ns.formatNumber(serversBudget - spentOnServers) + ") will be destined for Hacknet")
-        }
-        print("Starting Hacknet management...");
-        let spentOnHacknet = hacknet.manageHacknet(hacknetBudget + (serversBudget - spentOnServers));
-        if (spentOnHacknet == 0) {
-            print("No upgrade or purchase possible with defined budget ($" + ns.formatNumber(budget) + ")")
+
+        // Defining budget
+        let budget = currentMoney * ALLOWED_PERCENTAGE;
+
+        if (budget > 0) {
+            let serversBudget = budget * 0.5;
+            let hacknetBudget = budget * 0.5;
+            print("Using " + ns.formatPercent(budget / ns.getPlayer().money) + " ($" + ns.formatNumber(budget) + ") of current money");
+            print("Budget for servers: $" + ns.formatNumber(serversBudget))
+            print("Budget for Hacknet: $" + ns.formatNumber(hacknetBudget))
+            print("---")
+            print("Starting server management...");
+            let spentOnServers = servers.manageServers(serversBudget);
+            if (spentOnServers == 0) {
+                print("No upgrade or purchase possible with defined budget")
+            }
+            if ((serversBudget - spentOnServers) > 0) {
+                print("Budget not used by servers ($" + ns.formatNumber(serversBudget - spentOnServers) + ") will be destined for Hacknet")
+            }
+            print("Starting Hacknet management...");
+            let spentOnHacknet = hacknet.manageHacknet(hacknetBudget + (serversBudget - spentOnServers));
+            if (spentOnHacknet == 0) {
+                print("No upgrade or purchase possible with defined budget ($" + ns.formatNumber(budget) + ")")
+            }
         }
 
         if (!loop) {
