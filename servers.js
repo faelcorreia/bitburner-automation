@@ -92,7 +92,7 @@ export async function main(ns) {
         }
 
         for (let server in servers) {
-            if (isSelectedType(server, type, purchasedServers)) {
+            if (isSelectedType(server, type, purchasedServers, ns)) {
                 let maxMoney = ns.getServerMaxMoney(server);
                 let moneyAvailable = ns.getServerMoneyAvailable(server);
                 let securityLevel = ns.getServerSecurityLevel(server);
