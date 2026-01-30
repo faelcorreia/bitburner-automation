@@ -55,11 +55,11 @@ export async function main(ns) {
         let beingHacked = {};
         let scripts = {};
         let hackingScripts = utils.getHackingScripts();
-        scripts[hackingScripts.hack.path] = "hack";
+        scripts[hackingScripts.loopHack.path] = "hack";
         scripts[hackingScripts.hwgwHack.path] = "hwgwHack";
-        scripts[hackingScripts.weaken.path] = "weaken";
+        scripts[hackingScripts.loopWeaken.path] = "weaken";
         scripts[hackingScripts.hwgwWeaken.path] = "hwgwWeaken";
-        scripts[hackingScripts.grow.path] = "grow";
+        scripts[hackingScripts.loopGrow.path] = "grow";
         scripts[hackingScripts.hwgwGrow.path] = "hwgwGrow";
         scripts[hackingScripts.self.path] = "self";
         for (let server in servers) {
