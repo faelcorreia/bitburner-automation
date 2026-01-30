@@ -17,9 +17,9 @@ export async function main(ns) {
         ns.tprint("You don't have 4S TIX API access")
     }
     ns.tprint("Starting investment strategy");
-    var symbols = ns.stock.getSymbols();
-    for (var i = 0; i < symbols.length; i++) {
-        var forecast = ns.stock.getForecast(symbols[i]);
+    let symbols = ns.stock.getSymbols();
+    for (let i = 0; i < symbols.length; i++) {
+        let forecast = ns.stock.getForecast(symbols[i]);
         ns.tprint(symbols[i] + " - " + forecast);
     }
 }

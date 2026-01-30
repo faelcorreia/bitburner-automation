@@ -11,13 +11,13 @@ const BANNER = `
 ╚══════╝╚══════╝╚═╝  ╚═╝  ╚═══╝  ╚══════╝╚═╝  ╚═╝╚══════╝
 `;
 
-var NS = null;
+let NS = null;
 const HEADER = ["SERVER", "ROOTED", "HACKABLE", "HACKING", "H/W/G", "H/W/G %", "MONEY %", "MONEY MAX", "SEC %", "SEC MIN", "RAM", "WEAKEN"];
 const DEFAULT_BACKGROUND_DELAY = 500;
 
 function isSelectedType(server, type, purchasedServers) {
-    var ns = NS;
-    var selected = null;
+    let ns = NS;
+    let selected = null;
     switch (type) {
         case "target":
             selected = ns.hasRootAccess(server) && ns.getServerMaxMoney(server) > 0 && ns.getServerRequiredHackingLevel(server) <= ns.getHackingLevel();
@@ -41,24 +41,24 @@ function isSelectedType(server, type, purchasedServers) {
 
 /** @param {NS} ns */
 export async function main(ns) {
-    var utils = new Utils(ns);
+    let utils = new Utils(ns);
 
     utils.killOthers();
     NS = ns;
-    var cmd = ns.flags([
+    let cmd = ns.flags([
         ["type", "target"],
         ["loop", false]
     ]);
-    var type = cmd.type;
-    var loop = cmd.loop;
-    var backgroundDelay = DEFAULT_BACKGROUND_DELAY;
+    let type = cmd.type;
+    let loop = cmd.loop;
+    let backgroundDelay = DEFAULT_BACKGROUND_DELAY;
     while (true) {
         ns.tprint(BANNER);
-        var tableData = [HEADER];
-        var purchasedServers = ns.getPurchasedServers();
-        var servers = utils.getServers();
-        var beingHacked = {};
-        var scripts = {};
+        let tableData = [HEADER];
+        let purchasedServers = ns.getPurchasedServers();
+        let servers = utils.getServers();
+        let beingHacked = {};
+        let scripts = {};
         let hackingScripts = utils.getHackingScripts();
         scripts[hackingScripts.hack.path] = "hack";
         scripts[hackingScripts.hwgwHack.path] = "hwgwHack";
@@ -67,13 +67,13 @@ export async function main(ns) {
         scripts[hackingScripts.grow.path] = "grow";
         scripts[hackingScripts.hwgwGrow.path] = "hwgwGrow";
         scripts[hackingScripts.self.path] = "self";
-        for (var server in servers) {
+        for (let server in servers) {
             if (isSelectedType(server, "rooted", purchasedServers)) {
-                var processList = ns.ps(server);
-                for (var j = 0; j < processList.length; j++) {
-                    var process = processList[j];
+                let processList = ns.ps(server);
+                for (let j = 0; j < processList.length; j++) {
+                    let process = processList[j];
                     if (Object.hasOwn(scripts, process.filename)) {
-                        var target = process.args[1];
+                        let target = process.args[1];
                         if (!Object.hasOwn(beingHacked, target)) {
                             beingHacked[target] = {
                                 threads: {
@@ -88,7 +88,7 @@ export async function main(ns) {
                                 }
                             };
                         }
-                        var targetThreads = beingHacked[target].threads;
+                        let targetThreads = beingHacked[target].threads;
                         targetThreads[scripts[process.filename]] += process.threads;
                         targetThreads.total += process.threads
                     }
@@ -96,17 +96,17 @@ export async function main(ns) {
             }
         }
 
-        for (var server in servers) {
+        for (let server in servers) {
             if (isSelectedType(server, type, purchasedServers)) {
-                var maxMoney = ns.getServerMaxMoney(server);
-                var moneyAvailable = ns.getServerMoneyAvailable(server);
-                var securityLevel = ns.getServerSecurityLevel(server);
-                var minSecurityLevel = ns.getServerMinSecurityLevel(server);
-                var maxRam = ns.getServerMaxRam(server);
-                var weakenTime = ns.getWeakenTime(server);
-                var hackable = ns.getServerRequiredHackingLevel(server) <= ns.getHackingLevel();
-                var threads = "N/A";
-                var threadsPercent = "N/A";
+                let maxMoney = ns.getServerMaxMoney(server);
+                let moneyAvailable = ns.getServerMoneyAvailable(server);
+                let securityLevel = ns.getServerSecurityLevel(server);
+                let minSecurityLevel = ns.getServerMinSecurityLevel(server);
+                let maxRam = ns.getServerMaxRam(server);
+                let weakenTime = ns.getWeakenTime(server);
+                let hackable = ns.getServerRequiredHackingLevel(server) <= ns.getHackingLevel();
+                let threads = "N/A";
+                let threadsPercent = "N/A";
                 if (Object.hasOwn(beingHacked, server)) {
                     threads = (beingHacked[server].threads.hack + beingHacked[server].threads.hwgwHack) + "/" +
                         (beingHacked[server].threads.weaken + beingHacked[server].threads.hwgwWeaken) + "/" +
@@ -116,7 +116,7 @@ export async function main(ns) {
                         Math.round((beingHacked[server].threads.grow + beingHacked[server].threads.hwgwGrow) / beingHacked[server].threads.total * 100);
                 }
 
-                var serverData = [
+                let serverData = [
                     server,
                     ns.hasRootAccess(server) ? "YES" : "NO",
                     hackable ? "YES" : "NO",
@@ -135,7 +135,7 @@ export async function main(ns) {
             }
         }
         tableData = utils.sortTableByColumn(tableData, tableData[1].length - 1, false); // Sort by MONEY MAX ascending
-        var markdownTable = utils.generateMarkdownTable(tableData);
+        let markdownTable = utils.generateMarkdownTable(tableData);
         ns.tprint("\n" + markdownTable);
         if (!loop) {
             break;

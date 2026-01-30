@@ -65,7 +65,7 @@ class HWGW {
         this.networkRam = 0;
 
         // Determine which servers have available RAM
-        for (var server in this.servers) {
+        for (let server in this.servers) {
             if (reset_network) {
                 this.utils.killHackingScripts(server);
             }
@@ -90,7 +90,7 @@ class HWGW {
         });
 
         // Determine which servers can be hacked
-        for (var server in this.servers) {
+        for (let server in this.servers) {
             if (this.utils.isServerHackable(server)) {
                 if (!(server in this.targets)) {
                     let target = {
@@ -346,7 +346,7 @@ class HWGW {
             return false;
         }
 
-        for (var i = 0; i < deploySchedule.length; i++) {
+        for (let i = 0; i < deploySchedule.length; i++) {
             let script = deploySchedule[i].script;
             let serverName = deploySchedule[i].serverName;
             let threads = deploySchedule[i].threads;

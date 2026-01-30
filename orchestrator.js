@@ -26,14 +26,14 @@ const BANNER = `
 export async function main(ns) {
     ns.tprint(BANNER);
     
-    var utils = new Utils(ns);
+    let utils = new Utils(ns);
 
     utils.killOthers();
 
     ns.tprint("Using " + ns.formatRam(utils.getCurrentScriptRAMUsage()) + " of RAM");
 
     // Argument flags
-    var cmd = ns.flags([
+    let cmd = ns.flags([
         ['percent', DEFAULT_ALLOWED_PERCENTAGE],
         ['background', false],
         ['deploy', false],
@@ -41,28 +41,28 @@ export async function main(ns) {
         ['keep', false],
         ['strategy', DEFAULT_STRATEGY]
     ]);
-    var allowedPercentage = cmd.percent;
-    var runInBackground = cmd.background;
-    var runDeployHacking = cmd.deploy;
-    var backgroundDelay = cmd.delay;
-    var keepMoneyForProgram = cmd.keep;
-    var hackingStrategy = cmd.strategy;
+    let allowedPercentage = cmd.percent;
+    let runInBackground = cmd.background;
+    let runDeployHacking = cmd.deploy;
+    let backgroundDelay = cmd.delay;
+    let keepMoneyForProgram = cmd.keep;
+    let hackingStrategy = cmd.strategy;
 
     // Define default print method
-    var print = ns.tprint;
+    let print = ns.tprint;
     if (runInBackground) {
         print = ns.print;
     }
 
     // Defining budget
-    var currentMoney = ns.getPlayer().money;
+    let currentMoney = ns.getPlayer().money;
 
     // Checking the next program upgrade and removing this from the budget
     if (keepMoneyForProgram) {
-        var programs = utils.getPrograms();
-        var programPriceToWait = Number.POSITIVE_INFINITY;
-        var programToWait = null;
-        for (var program in programs) {
+        let programs = utils.getPrograms();
+        let programPriceToWait = Number.POSITIVE_INFINITY;
+        let programToWait = null;
+        for (let program in programs) {
             if (!programs[program].present) {
                 if (programs[program].price < programPriceToWait) {
                     programPriceToWait = programs[program].price;
@@ -82,18 +82,18 @@ export async function main(ns) {
     }
 
     // Defining budget
-    var budget = currentMoney * allowedPercentage;
-    var serversBudget = budget * 0.5;
-    var hacknetBudget = budget * 0.5;
+    let budget = currentMoney * allowedPercentage;
+    let serversBudget = budget * 0.5;
+    let hacknetBudget = budget * 0.5;
     print("Using " + ns.formatPercent(budget / ns.getPlayer().money) + " ($" + ns.formatNumber(budget) + ") of current money");
     print("Budget for servers: $" + ns.formatNumber(serversBudget))
     print("Budget for Hacknet: $" + ns.formatNumber(hacknetBudget))
     print("---")
 
     // Creating objects
-    var servers = new Servers(ns, print);
-    var hacknet = new Hacknet(ns, print);
-    var hacking = new Hacking(ns, print);
+    let servers = new Servers(ns, print);
+    let hacknet = new Hacknet(ns, print);
+    let hacking = new Hacking(ns, print);
 
     // Starting Orchestrator
     while (true) {
@@ -104,7 +104,7 @@ export async function main(ns) {
 
         print("# MANAGESERVERS")
         print("Starting server management...");
-        var spentOnServers = servers.manageServers(serversBudget);
+        let spentOnServers = servers.manageServers(serversBudget);
         if (spentOnServers == 0) {
             print("No upgrade or purchase possible with defined budget")
         }
@@ -122,7 +122,7 @@ export async function main(ns) {
 
         print("# MANAGEHACKNET")
         print("Starting Hacknet management...");
-        var spentOnHacknet = hacknet.manageHacknet(hacknetBudget + (serversBudget - spentOnServers));
+        let spentOnHacknet = hacknet.manageHacknet(hacknetBudget + (serversBudget - spentOnServers));
         if (spentOnHacknet == 0) {
             print("No upgrade or purchase possible with defined budget ($" + ns.formatNumber(budget) + ")")
         }
