@@ -68,24 +68,26 @@ class HWGW {
         this.networkRam = 0;
 
         // Determine which servers have available RAM
-        for (let server in this.servers) {
+        for (let serverName in this.servers) {
             if (reset_network) {
-                this.utils.killHackingScripts(server);
+                this.utils.killHackingScripts(serverName);
             }
-            if (this.utils.isServerUsable(server, "hwgw")) {
+            if (this.utils.isServerUsable(serverName, "hwgw")) {
                 if (reset_network) {
-                    this.utils.copyScriptsToServer(server);
+                    this.utils.copyScriptsToServer(serverName);
                 }
-                let availableRam = this.utils.getAvailableRam(server);
-                if (!(server in this.usableServers)) {
-                    this.usableServers[server] = {
-                        name: server,
+                if (!(serverName in this.usableServers)) {
+                    this.usableServers[serverName] = {
+                        name: serverName,
                         availableRam: null
                     };
                 }
-                this.usableServers[server].availableRam = availableRam;
-                this.networkRam += availableRam;
             }
+        }
+        for (let serverName in this.usableServers) {
+            let server = this.usableServers[serverName];
+            server.availableRam = this.utils.getAvailableRam(serverName);
+            this.networkRam += server.availableRam;
         }
         this.usableServersSorted = Object.keys(this.usableServers);
         this.usableServersSorted.sort((a, b) => {
@@ -112,9 +114,7 @@ class HWGW {
             }
         }
         this.targetsSorted = Object.keys(this.targets);
-        this.targetsSorted.sort((a, b) => {
-            this.targets[b].params.moneyRate - this.targets[a].params.moneyRate;
-        })
+        this.targetsSorted.sort((a, b) => this.targets[b].params.moneyRate - this.targets[a].params.moneyRate);
     }
 
     /**
