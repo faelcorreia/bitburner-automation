@@ -11,12 +11,10 @@ const BANNER = `
 ╚══════╝╚══════╝╚═╝  ╚═╝  ╚═══╝  ╚══════╝╚═╝  ╚═╝╚══════╝
 `;
 
-let NS = null;
 const HEADER = ["SERVER", "ROOTED", "HACKABLE", "HACKING", "H/W/G", "H/W/G %", "MONEY %", "MONEY MAX", "SEC %", "SEC MIN", "RAM", "WEAKEN"];
-const DEFAULT_BACKGROUND_DELAY = 500;
+const LOOP_DELAY = 500;
 
-function isSelectedType(server, type, purchasedServers) {
-    let ns = NS;
+function isSelectedType(server, type, purchasedServers, ns) {
     let selected = null;
     switch (type) {
         case "target":
@@ -42,16 +40,13 @@ function isSelectedType(server, type, purchasedServers) {
 /** @param {NS} ns */
 export async function main(ns) {
     let utils = new Utils(ns);
-
     utils.killOthers();
-    NS = ns;
     let cmd = ns.flags([
         ["type", "target"],
         ["loop", false]
     ]);
     let type = cmd.type;
     let loop = cmd.loop;
-    let backgroundDelay = DEFAULT_BACKGROUND_DELAY;
     while (true) {
         ns.tprint(BANNER);
         let tableData = [HEADER];
@@ -68,7 +63,7 @@ export async function main(ns) {
         scripts[hackingScripts.hwgwGrow.path] = "hwgwGrow";
         scripts[hackingScripts.self.path] = "self";
         for (let server in servers) {
-            if (isSelectedType(server, "rooted", purchasedServers)) {
+            if (isSelectedType(server, "rooted", purchasedServers, ns)) {
                 let processList = ns.ps(server);
                 for (let j = 0; j < processList.length; j++) {
                     let process = processList[j];
@@ -137,10 +132,11 @@ export async function main(ns) {
         tableData = utils.sortTableByColumn(tableData, tableData[1].length - 1, false); // Sort by MONEY MAX ascending
         let markdownTable = utils.generateMarkdownTable(tableData);
         ns.tprint("\n" + markdownTable);
+
         if (!loop) {
             break;
         }
-        await ns.sleep(backgroundDelay);
+        await ns.sleep(LOOP_DELAY);
         ns.ui.clearTerminal();
     }
 }

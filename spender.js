@@ -1,31 +1,27 @@
-// File: orchestrator.js
+// File: spender.js
 
 import { Servers } from "./lib/servers";
 import { Hacknet } from "./lib/hacknet";
-import { Hacking } from "./lib/hacking";
 import { Utils } from "lib/utils";
-
 
 const DEFAULT_ALLOWED_PERCENTAGE = 1;
 
-// Default delay in minutes to run again in background
-const DEFAULT_BACKGROUND_DELAY = 10;
-
-const DEFAULT_STRATEGY = null;
+// Default delay in minutes to run again
+const LOOP_DELAY = 5;
 
 const BANNER = `
- ██████╗ ██████╗  ██████╗██╗  ██╗███████╗███████╗████████╗██████╗  █████╗ ████████╗ ██████╗ ██████╗ 
-██╔═══██╗██╔══██╗██╔════╝██║  ██║██╔════╝██╔════╝╚══██╔══╝██╔══██╗██╔══██╗╚══██╔══╝██╔═══██╗██╔══██╗
-██║   ██║██████╔╝██║     ███████║█████╗  ███████╗   ██║   ██████╔╝███████║   ██║   ██║   ██║██████╔╝
-██║   ██║██╔══██╗██║     ██╔══██║██╔══╝  ╚════██║   ██║   ██╔══██╗██╔══██║   ██║   ██║   ██║██╔══██╗
-╚██████╔╝██║  ██║╚██████╗██║  ██║███████╗███████║   ██║   ██║  ██║██║  ██║   ██║   ╚██████╔╝██║  ██║
- ╚═════╝ ╚═╝  ╚═╝ ╚═════╝╚═╝  ╚═╝╚══════╝╚══════╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝    ╚═════╝ ╚═╝  ╚═╝
+███████╗██████╗ ███████╗███╗   ██╗██████╗ ███████╗██████╗ 
+██╔════╝██╔══██╗██╔════╝████╗  ██║██╔══██╗██╔════╝██╔══██╗
+███████╗██████╔╝█████╗  ██╔██╗ ██║██║  ██║█████╗  ██████╔╝
+╚════██║██╔═══╝ ██╔══╝  ██║╚██╗██║██║  ██║██╔══╝  ██╔══██╗
+███████║██║     ███████╗██║ ╚████║██████╔╝███████╗██║  ██║
+╚══════╝╚═╝     ╚══════╝╚═╝  ╚═══╝╚═════╝ ╚══════╝╚═╝  ╚═╝
 `;
 
 /** @param {NS} ns */
 export async function main(ns) {
     ns.tprint(BANNER);
-    
+
     let utils = new Utils(ns);
 
     utils.killOthers();
@@ -35,22 +31,17 @@ export async function main(ns) {
     // Argument flags
     let cmd = ns.flags([
         ['percent', DEFAULT_ALLOWED_PERCENTAGE],
-        ['background', false],
+        ['loop', false],
         ['deploy', false],
-        ['delay', DEFAULT_BACKGROUND_DELAY],
-        ['keep', false],
-        ['strategy', DEFAULT_STRATEGY]
+        ['keep', false]
     ]);
     let allowedPercentage = cmd.percent;
-    let runInBackground = cmd.background;
-    let runDeployHacking = cmd.deploy;
-    let backgroundDelay = cmd.delay;
+    let loop = cmd.loop;
     let keepMoneyForProgram = cmd.keep;
-    let hackingStrategy = cmd.strategy;
 
     // Define default print method
     let print = ns.tprint;
-    if (runInBackground) {
+    if (loop) {
         print = ns.print;
     }
 
@@ -93,16 +84,9 @@ export async function main(ns) {
     // Creating objects
     let servers = new Servers(ns, print);
     let hacknet = new Hacknet(ns, print);
-    let hacking = new Hacking(ns, print);
 
-    // Starting Orchestrator
+    // Starting Spender
     while (true) {
-        print("# AUTOCRACK")
-        print("Auto cracking servers...")
-        hacking.autoCrack();
-        print("---")
-
-        print("# MANAGESERVERS")
         print("Starting server management...");
         let spentOnServers = servers.manageServers(serversBudget);
         if (spentOnServers == 0) {
@@ -111,27 +95,15 @@ export async function main(ns) {
         if ((serversBudget - spentOnServers) > 0) {
             print("Budget not used by servers ($" + ns.formatNumber(serversBudget - spentOnServers) + ") will be destined for Hacknet")
         }
-        print("---")
-
-        if ((spentOnServers > 0 || runDeployHacking) && hackingStrategy != null) {
-            print("# DEPLOYHACKING")
-            print("Starting hacking deploy...");
-            hacking.deployHacking(hackingStrategy);
-            print("---");
-        }
-
-        print("# MANAGEHACKNET")
         print("Starting Hacknet management...");
         let spentOnHacknet = hacknet.manageHacknet(hacknetBudget + (serversBudget - spentOnServers));
         if (spentOnHacknet == 0) {
             print("No upgrade or purchase possible with defined budget ($" + ns.formatNumber(budget) + ")")
         }
-        print("---")
 
-        if (!runInBackground) {
+        if (!loop) {
             break;
         }
-
-        await ns.sleep(backgroundDelay * 60 * 1000);
+        await ns.sleep(LOOP_DELAY * 60 * 1000);
     }
 }
