@@ -24,9 +24,16 @@ const MAXIMUM_STABLE_CYCLE_TIME = 5 * 60 * 1000;
 const DEFAULT_HACK_FRACTION = 0.99;
 const DEFAULT_HACK_FRACTION_STEP = 0.1;
 const LOG_DISABLED_METHODS = [
+    "scan",
     "sleep",
     "getServerMaxRam",
-    "getServerUsedRam"
+    "getServerUsedRam",
+    "getServerMaxMoney",
+    "getServerMoneyAvailable",
+    "getServerSecurityLevel",
+    "getServerMinSecurityLevel",
+    "getServerRequiredHackingLevel",
+    "getHackingLevel"
 ];
 
 const BANNER = `
@@ -58,6 +65,7 @@ class HWGW {
         this.usableServersSorted = [];
         this.targetsSorted = [];
         this.queue = [];
+        this.lastCount = {};
         // Targets currently being attacked (set of target names)
         this.attackingTargets = new Set();
 
@@ -85,7 +93,6 @@ class HWGW {
 
     #refreshNetwork(reset_network = false) {
         this.servers = this.utils.getServers()
-        this.networkRam = 0;
 
         // Determine which servers have available RAM
         for (let serverName in this.servers) {
@@ -104,15 +111,15 @@ class HWGW {
                 }
             }
         }
+        this.availableNetworkRam = 0;
         for (let serverName in this.usableServers) {
             let server = this.usableServers[serverName];
             server.availableRam = this.utils.getAvailableRam(serverName);
-            this.networkRam += server.availableRam;
+            this.availableNetworkRam += server.availableRam;
         }
+
         this.usableServersSorted = Object.keys(this.usableServers);
-        this.usableServersSorted.sort((a, b) => {
-            this.usableServers[b].availableRam - this.usableServers[a].availableRam
-        });
+        this.usableServersSorted.sort((a, b) => this.usableServers[b].availableRam - this.usableServers[a].availableRam);
 
         // Determine which servers can be hacked
         for (let server in this.servers) {
@@ -178,7 +185,7 @@ class HWGW {
         }
 
         // Keep important params for batches strategy
-        let stableCycleTime = weakenTime + (weakenGrowDelay);
+        let stableCycleTime = weakenTime + weakenGrowDelay;
         let params = {
             phases: {
                 weakenHack: {
@@ -230,7 +237,7 @@ class HWGW {
         let mode = target.params.mode;
         // Security mode: all threads to weaken
         if (mode === MODES.SECURITY) {
-            let maximumThreads = Math.floor(this.networkRam / hackingScripts.hwgwWeaken.ram);
+            let maximumThreads = Math.floor(this.availableNetworkRam / hackingScripts.hwgwWeaken.ram);
             // Not enough threads for strategy
             if (maximumThreads <= 0) {
                 return false;
@@ -248,7 +255,7 @@ class HWGW {
             let ratioGrowWeaken = this.ns.weakenAnalyze(1) / this.ns.growthAnalyzeSecurity(1);
             let growPerBlock = Math.floor(ratioGrowWeaken);
             let cycleRam = (hackingScripts.hwgwGrow.ram * growPerBlock) + hackingScripts.hwgwWeaken.ram;
-            let maximumBlocks = Math.floor(this.networkRam / cycleRam);
+            let maximumBlocks = Math.floor(this.availableNetworkRam / cycleRam);
             // Not enough blocks for strategy
             if (maximumBlocks <= 0) {
                 return false;
@@ -262,7 +269,7 @@ class HWGW {
             let totalRam =
                 growThreads * hackingScripts.hwgwGrow.ram +
                 weakenGrowThreads * hackingScripts.hwgwWeaken.ram;
-            if (totalRam > this.networkRam) {
+            if (totalRam > this.availableNetworkRam) {
                 growThreads = maximumBlocks * growPerBlock;
                 weakenGrowThreads = maximumBlocks;
             }
@@ -277,7 +284,9 @@ class HWGW {
                 let tmpHackThreads = Math.max(1, Math.floor(hackFraction / this.ns.hackAnalyze(target.name)));
                 let growFactor = 1 / (1 - (tmpHackThreads * this.ns.hackAnalyze(target.name)));
                 let tmpWeakenHackThreads = Math.ceil(this.ns.hackAnalyzeSecurity(tmpHackThreads) / this.ns.weakenAnalyze(1));
-                let tmpGrowThreads = Math.ceil(this.ns.growthAnalyze(target.name, growFactor));
+                let rawGrowThreads = this.ns.growthAnalyze(target.name, growFactor);
+                // Workaround to prevent undergrown
+                let tmpGrowThreads = Math.ceil(rawGrowThreads * 1.05);
                 let tmpWeakenGrowThreads = Math.ceil(this.ns.growthAnalyzeSecurity(tmpGrowThreads) / this.ns.weakenAnalyze(1));
 
                 totalRam =
@@ -286,7 +295,7 @@ class HWGW {
                     tmpWeakenHackThreads * hackingScripts.hwgwWeaken.ram +
                     tmpWeakenGrowThreads * hackingScripts.hwgwWeaken.ram;
 
-                if (totalRam < this.networkRam) {
+                if (totalRam < this.availableNetworkRam) {
                     hackThreads = tmpHackThreads;
                     weakenHackThreads = tmpWeakenHackThreads
                     growThreads = tmpGrowThreads;
@@ -312,6 +321,7 @@ class HWGW {
      * @param {object} target
      */
     #attemptDeploy(target) {
+        this.lastCount[target.name] = 0;
         this.#calculateParams(target);
         let threadsRet = this.#calculateThreads(target);
         if (!threadsRet) {
@@ -383,15 +393,7 @@ class HWGW {
         return true;
     }
 
-    /**
-     * Deploy attack to target on the network
-     * @param {object} target target
-     * @returns {boolean} if threads were scheduled
-     */
-    deployTarget(target) {
-        // Refresh network, not resetting current state
-        this.#refreshNetwork();
-
+    #scheduleOthers() {
         // If all short-cycle targets are currently being attacked, try to deploy
         // one additional target (using the up-to-date list of targets).
         let queuedNames = new Set(this.queue.map(t => t.name));
@@ -403,10 +405,22 @@ class HWGW {
                 // Attempt to schedule this target without triggering another refresh
                 if (this.#attemptDeploy(target)) {
                     this.ns.print("Extra deploy scheduled for " + targetName);
-                    break; // schedule only one extra target
                 }
             }
         }
+    }
+
+    /**
+     * Deploy attack to target on the network
+     * @param {object} target target
+     * @returns {boolean} if threads were scheduled
+     */
+    deployTarget(target) {
+        // Refresh network, not resetting current state
+        this.#refreshNetwork();
+
+        // Schedule others using available RAM
+        this.#scheduleOthers();
 
         // Mark this target as no longer being attacked (end of batch)
         this.attackingTargets.delete(target.name);
@@ -431,19 +445,19 @@ class HWGW {
     * Create loop to deploy continuously
     */
     async deploy() {
-        let lastCount = {};
         // Clean all data from the default port
         this.ns.clearPort(DEFAULT_PORT);
         // Iterate over queue (all targets in this moment)
         let queueSize = this.queue.length;
         for (let i = 0; i < queueSize; i++) {
             let target = this.queue.pop();
-            lastCount[target.name] = 0;
             if (!this.deployTarget(target)) {
                 this.ns.print("Not enough RAM for " + target.name);
                 this.queue.push(target);
             }
         }
+        // Schedule others using available RAM
+        this.#scheduleOthers();
         while (true) {
             let finished = this.ns.readPort(DEFAULT_PORT);
             if (finished === "NULL PORT DATA") {
@@ -454,10 +468,9 @@ class HWGW {
             let finishedTargetName = finished[0];
             let finishedPhase = finished[1];
             let target = this.targets[finishedTargetName];
-            lastCount[finishedTargetName] += finishedPhase == target.params.last ? 1 : 0;
+            this.lastCount[finishedTargetName] += finishedPhase == target.params.last ? 1 : 0;
             // All last phases scheduled finished
-            if (lastCount[finishedTargetName] == target.params.lastCount) {
-                lastCount[finishedTargetName] = 0;
+            if (this.lastCount[finishedTargetName] == target.params.lastCount) {
                 // Wait a little bit
                 await this.ns.sleep(DEFAULT_INTERVAL);
                 // Deploy again
@@ -471,8 +484,6 @@ class HWGW {
                     this.ns.print("Not enough RAM for " + queuedTarget.name);
                     this.queue.push(queuedTarget);
                 }
-                // Print queue
-                this.ns.print("Queue: " + this.queue);
             }
         }
     }
