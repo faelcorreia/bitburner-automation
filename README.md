@@ -15,6 +15,7 @@ The following scripts are located in the repository root. Short descriptions exp
 - `all.js`: Simple orchestrator that runs the main automation scripts (`autocrack.js`, `spender.js`, `hwgw.js`).
 - `autocrack.js`: Automatically finds and cracks servers across the network using the hacking utilities. Supports a `--loop` flag to run continuously with a configurable delay.
 - `hwgw.js`: Implements the distributed Hack/Weaken/Grow (HW/GW) batching strategy. Calculates timings and threads, schedules batches across available servers, and synchronizes phase completion through a port.
+- `infiltration.js`: Prints information about infiltration locations, with reward values sorted by reputation.
 - `investor.js`: Automated stock trading bot leveraging 4S Market Data. Uses a forecast-based momentum strategy (buy > 0.6, sell < 0.5) to manage a portfolio using 50% of player funds. Includes brokerage fee optimization and automatic liquidation on exit.
 - `getfiles.js`: Lists files on all servers and can copy a sequence of `connect` commands for a specified server to the clipboard (use `--server` to choose the target).
 - `servers.js`: Prints a table of server information (root access, hackable, running hacking threads, money/security percentages, RAM, weaken time). Can run in a loop for live updates.
