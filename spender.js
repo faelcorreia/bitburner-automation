@@ -3,20 +3,14 @@
 import { Servers } from "./lib/servers";
 import { Hacknet } from "./lib/hacknet";
 import { Utils } from "lib/utils";
+import { Figlet } from "vendor/figlet";
 
-const ALLOWED_PERCENTAGE = 1;
+const BUDGET_PERCENTAGE = 1;
 
 // Default delay in minutes to run again
 const LOOP_DELAY = 5;
 
-const BANNER = `
-███████╗██████╗ ███████╗███╗   ██╗██████╗ ███████╗██████╗ 
-██╔════╝██╔══██╗██╔════╝████╗  ██║██╔══██╗██╔════╝██╔══██╗
-███████╗██████╔╝█████╗  ██╔██╗ ██║██║  ██║█████╗  ██████╔╝
-╚════██║██╔═══╝ ██╔══╝  ██║╚██╗██║██║  ██║██╔══╝  ██╔══██╗
-███████║██║     ███████╗██║ ╚████║██████╔╝███████╗██║  ██║
-╚══════╝╚═╝     ╚══════╝╚═╝  ╚═══╝╚═════╝ ╚══════╝╚═╝  ╚═╝
-`;
+const BANNER = "\n" + Figlet.write("SPENDER", "ansishadow");
 
 /** @param {NS} ns */
 export async function main(ns) {
@@ -76,7 +70,7 @@ export async function main(ns) {
         }
 
         // Defining budget
-        let budget = currentMoney * ALLOWED_PERCENTAGE;
+        let budget = currentMoney * BUDGET_PERCENTAGE;
 
         if (budget > 0) {
             let serversBudget = budget * 0.5;

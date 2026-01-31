@@ -1,5 +1,6 @@
 // File: autocrack.js
 
+import { Figlet } from "vendor/figlet";
 import { Hacking } from "./lib/hacking";
 import { Utils } from "lib/utils";
 
@@ -7,14 +8,7 @@ import { Utils } from "lib/utils";
 // Default delay in minutes to run again
 const LOOP_DELAY = 1;
 
-const BANNER = `
- █████╗ ██╗   ██╗████████╗ ██████╗  ██████╗██████╗  █████╗  ██████╗██╗  ██╗
-██╔══██╗██║   ██║╚══██╔══╝██╔═══██╗██╔════╝██╔══██╗██╔══██╗██╔════╝██║ ██╔╝
-███████║██║   ██║   ██║   ██║   ██║██║     ██████╔╝███████║██║     █████╔╝ 
-██╔══██║██║   ██║   ██║   ██║   ██║██║     ██╔══██╗██╔══██║██║     ██╔═██╗ 
-██║  ██║╚██████╔╝   ██║   ╚██████╔╝╚██████╗██║  ██║██║  ██║╚██████╗██║  ██╗
-╚═╝  ╚═╝ ╚═════╝    ╚═╝    ╚═════╝  ╚═════╝╚═╝  ╚═╝╚═╝  ╚═╝ ╚═════╝╚═╝  ╚═╝
-`;
+const BANNER = "\n" + Figlet.write("AUTOCRACK", "ansishadow");
 
 /** @param {NS} ns */
 export async function main(ns) {

@@ -1,6 +1,7 @@
 // File: hwgw.js
 
 import { Utils } from "lib/utils";
+import { Figlet } from "vendor/figlet";
 
 // Default interval to use between phases
 const DEFAULT_INTERVAL = 200;
@@ -21,7 +22,7 @@ const PHASES = Object.freeze({
 });
 // Maximum stable cycle time in millis
 const MAXIMUM_STABLE_CYCLE_TIME = 5 * 60 * 1000;
-const START_HACK_FRACTION = 0.99;
+const START_HACK_FRACTION = 0.90;
 const HACK_FRACTION_STEP = 0.1;
 const LOG_DISABLED_METHODS = [
     "scan",
@@ -35,15 +36,7 @@ const LOG_DISABLED_METHODS = [
     "getServerRequiredHackingLevel",
     "getHackingLevel"
 ];
-
-const BANNER = `
-██╗  ██╗██╗    ██╗ ██████╗ ██╗    ██╗
-██║  ██║██║    ██║██╔════╝ ██║    ██║
-███████║██║ █╗ ██║██║  ███╗██║ █╗ ██║
-██╔══██║██║███╗██║██║   ██║██║███╗██║
-██║  ██║╚███╔███╔╝╚██████╔╝╚███╔███╔╝
-╚═╝  ╚═╝ ╚══╝╚══╝  ╚═════╝  ╚══╝╚══╝ 
-`;
+const BANNER = "\n" + Figlet.write("HWGW", "ansishadow");
 
 class HWGW {
     /**
@@ -260,7 +253,11 @@ class HWGW {
             if (maximumBlocks <= 0) {
                 return false;
             }
-            let neededGrowThreads = Math.ceil(this.ns.growthAnalyze(target.name, target.params.maxMoney / target.params.moneyAvailable));
+            let multiplier = target.params.maxMoney / target.params.moneyAvailable;
+            if (!Number.isFinite(multiplier)) {
+                multiplier = 1 + START_HACK_FRACTION;
+            }
+            let neededGrowThreads = Math.ceil(this.ns.growthAnalyze(target.name, multiplier));
             // Needed blocks for maximum money increase
             let neededBlocks = Math.ceil(neededGrowThreads / growPerBlock)
 
@@ -391,6 +388,7 @@ class HWGW {
             this.#refreshNetwork();
         }
         this.attackingTargets.add(target.name);
+        this.ns.print(target.name + " started " + target.params.mode + " mode");
         return true;
     }
 
@@ -425,6 +423,7 @@ class HWGW {
 
         // Mark this target as no longer being attacked (end of batch)
         this.attackingTargets.delete(target.name);
+        this.ns.print(target.name + " finished " + target.params.mode + " mode");
         return this.#attemptDeploy(target);
     }
 
@@ -451,7 +450,7 @@ class HWGW {
         // Iterate over queue (all targets in this moment)
         let queueSize = this.queue.length;
         for (let i = 0; i < queueSize; i++) {
-            let target = this.queue.pop();
+            let target = this.queue.shift();
             if (!this.deployTarget(target)) {
                 this.ns.print("Not enough RAM for " + target.name);
                 this.queue.push(target);
@@ -460,6 +459,12 @@ class HWGW {
         // Schedule others using available RAM
         this.#scheduleOthers();
         while (true) {
+            // Try to schedule a queued target
+            let queuedTarget = this.queue.shift();
+            if (queuedTarget && !this.deployTarget(queuedTarget)) {
+                this.ns.print("Not enough RAM for " + queuedTarget.name);
+                this.queue.push(queuedTarget);
+            }
             let finished = this.ns.readPort(DEFAULT_PORT);
             if (finished === "NULL PORT DATA") {
                 await this.ns.sleep(DEFAULT_INTERVAL);
@@ -478,12 +483,6 @@ class HWGW {
                 if (!this.deployTarget(target)) {
                     this.ns.print("Not enough RAM for " + target.name);
                     this.queue.push(target);
-                }
-                // Try to schedule a queued target after phase finished
-                let queuedTarget = this.queue.shift();
-                if (queuedTarget && !this.deployTarget(queuedTarget)) {
-                    this.ns.print("Not enough RAM for " + queuedTarget.name);
-                    this.queue.push(queuedTarget);
                 }
             }
         }

@@ -1,18 +1,12 @@
 // File: servers.js
 
 import { Utils } from "lib/utils.js"
-
-const BANNER = `
-███████╗███████╗██████╗ ██╗   ██╗███████╗██████╗ ███████╗
-██╔════╝██╔════╝██╔══██╗██║   ██║██╔════╝██╔══██╗██╔════╝
-███████╗█████╗  ██████╔╝██║   ██║█████╗  ██████╔╝███████╗
-╚════██║██╔══╝  ██╔══██╗╚██╗ ██╔╝██╔══╝  ██╔══██╗╚════██║
-███████║███████╗██║  ██║ ╚████╔╝ ███████╗██║  ██║███████║
-╚══════╝╚══════╝╚═╝  ╚═╝  ╚═══╝  ╚══════╝╚═╝  ╚═╝╚══════╝
-`;
+import "vendor/figlet.js"
+import { Figlet } from "vendor/figlet.js";
 
 const HEADER = ["SERVER", "ROOTED", "HACKABLE", "HACKING", "H/W/G", "H/W/G %", "MONEY %", "MONEY MAX", "SEC %", "SEC MIN", "RAM", "WEAKEN"];
 const LOOP_DELAY = 500;
+const BANNER = "\n" + Figlet.write("SERVERS", "ansishadow");
 
 function isSelectedType(server, type, purchasedServers, ns) {
     let selected = null;
