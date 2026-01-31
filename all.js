@@ -13,4 +13,6 @@ export async function main(ns) {
     else
         ns.run("spender.js", 1, "--loop");
     ns.run("hwgw.js", 1);
+
+    ns.run("investor.js", 1);
 }

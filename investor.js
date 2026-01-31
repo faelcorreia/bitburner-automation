@@ -14,7 +14,6 @@ const BANNER = "\n" + Figlet.write("INVESTOR", "ansishadow");
 
 /** @param {NS} ns */
 export async function main(ns) {
-    ns.tprint(BANNER);
     let utils = new Utils(ns);
     utils.killOthers();
     ns.tprint(BANNER);
@@ -51,7 +50,7 @@ export async function main(ns) {
             }
         }
     })
-    ns.tprint("Starting investment strategy");
+    ns.print("Starting investment strategy");
     while (true) {
         let symbols = ns.stock.getSymbols();
 
