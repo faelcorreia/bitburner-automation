@@ -5,8 +5,8 @@ import { Hacking } from "./lib/hacking";
 import { Utils } from "lib/utils";
 
 
-// Default delay in minutes to run again
-const LOOP_DELAY = 1;
+// Default delay in seconds to run again
+const LOOP_DELAY = 10;
 
 const BANNER = "\n" + Figlet.write("AUTOCRACK", "ansishadow");
 
@@ -39,6 +39,6 @@ export async function main(ns) {
         if (!loop) {
             break;
         }
-        await ns.sleep(LOOP_DELAY * 60 * 1000);
+        await ns.sleep(LOOP_DELAY * 1000);
     }
 }

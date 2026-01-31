@@ -84,16 +84,16 @@ class HWGW {
         return true;
     }
 
-    #refreshNetwork(reset_network = false) {
+    #refreshNetwork(resetNetwork = false) {
         this.servers = this.utils.getServers()
 
         // Determine which servers have available RAM
         for (let serverName in this.servers) {
-            if (reset_network) {
+            if (resetNetwork) {
                 this.utils.killHackingScripts(serverName);
             }
             if (this.utils.isServerUsable(serverName, "hwgw")) {
-                if (reset_network) {
+                if (resetNetwork) {
                     this.utils.copyScriptsToServer(serverName);
                 }
                 if (!(serverName in this.usableServers)) {
