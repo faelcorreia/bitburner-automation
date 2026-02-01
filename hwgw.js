@@ -112,7 +112,12 @@ class HWGW {
         }
 
         this.usableServersSorted = Object.keys(this.usableServers);
-        this.usableServersSorted.sort((a, b) => this.usableServers[b].availableRam - this.usableServers[a].availableRam);
+        this.usableServersSorted.sort((a, b) => {
+            if (this.ns.getServer(a).cpuCores != this.ns.getServer(b).cpuCores) {
+                return this.ns.getServer(b).cpuCores - this.ns.getServer(a).cpuCores;
+            }
+            return this.usableServers[b].availableRam - this.usableServers[a].availableRam;
+        });
 
         // Determine which servers can be hacked
         for (let server in this.servers) {
