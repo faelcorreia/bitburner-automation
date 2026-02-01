@@ -1,5 +1,6 @@
 // File: investor.js
 
+import { UI } from "lib/ui";
 import { Utils } from "lib/utils";
 import { Figlet } from "vendor/figlet";
 
@@ -171,6 +172,9 @@ class Investor {
             this.ns.formatNumber(totalTotal),
             "",
         ])
+        for (let i = 0; i < tableData[tableData.length - 1].length; i++) {
+            tableData[tableData.length - 1][i] = UI.styleText(tableData[tableData.length - 1][i], { color: "yellow", bold: true });
+        }
         let markdown = this.utils.generateMarkdownTable(tableData);
         this.ns.tprint("\n" + markdown);
     }
