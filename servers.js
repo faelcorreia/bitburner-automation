@@ -134,6 +134,5 @@ export async function main(ns) {
             break;
         }
         await ns.sleep(LOOP_DELAY);
-        ns.ui.clearTerminal();
     }
 }
