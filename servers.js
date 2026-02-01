@@ -1,8 +1,8 @@
 // File: servers.js
 
-import { Utils } from "lib/utils.js"
-import "vendor/figlet.js"
-import { Figlet } from "vendor/figlet.js";
+import { Utils } from "lib/utils"
+import "vendor/figlet"
+import { Figlet } from "vendor/figlet";
 
 const HEADER = ["SERVER", "ROOTED", "HACKABLE", "HACKING", "H/W/G", "H/W/G %", "MONEY %", "MONEY MAX", "SEC %", "SEC MIN", "RAM", "WEAKEN"];
 const LOOP_DELAY = 500;
