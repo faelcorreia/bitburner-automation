@@ -4,7 +4,7 @@ import { Utils } from "lib/utils"
 import "vendor/figlet"
 import { Figlet } from "vendor/figlet";
 
-const HEADER = ["SERVER", "ROOTED", "HACKABLE", "HACKING", "H/W/G", "H/W/G %", "MONEY %", "MONEY MAX", "SEC %", "SEC MIN", "RAM", "WEAKEN"];
+const HEADER = ["SERVER", "ROOTED", "HACKABLE", "HACKING", "H/W/G", "MONEY %", "MONEY MAX", "SEC %", "SEC MIN", "RAM", "CORES", "WEAKEN"];
 const LOOP_DELAY = 500;
 const BANNER = "\n" + Figlet.write("SERVERS", "ansishadow");
 
@@ -40,10 +40,12 @@ export async function main(ns) {
     utils.killOthers();
     let cmd = ns.flags([
         ["type", "target"],
-        ["loop", false]
+        ["loop", false],
+        ["sort", -1]
     ]);
     let type = cmd.type;
     let loop = cmd.loop;
+    let sort = cmd.sort;
     while (true) {
         ns.tprint(BANNER);
         let tableData = [HEADER];
@@ -88,45 +90,42 @@ export async function main(ns) {
             }
         }
 
-        for (let server in servers) {
-            if (isSelectedType(server, type, purchasedServers, ns)) {
-                let maxMoney = ns.getServerMaxMoney(server);
-                let moneyAvailable = ns.getServerMoneyAvailable(server);
-                let securityLevel = ns.getServerSecurityLevel(server);
-                let minSecurityLevel = ns.getServerMinSecurityLevel(server);
-                let maxRam = ns.getServerMaxRam(server);
-                let weakenTime = ns.getWeakenTime(server);
-                let hackable = ns.getServerRequiredHackingLevel(server) <= ns.getHackingLevel();
+        for (let serverName in servers) {
+            if (isSelectedType(serverName, type, purchasedServers, ns)) {
+                let maxMoney = ns.getServerMaxMoney(serverName);
+                let moneyAvailable = ns.getServerMoneyAvailable(serverName);
+                let securityLevel = ns.getServerSecurityLevel(serverName);
+                let minSecurityLevel = ns.getServerMinSecurityLevel(serverName);
+                let maxRam = ns.getServerMaxRam(serverName);
+                let weakenTime = ns.getWeakenTime(serverName);
+                let hackable = ns.getServerRequiredHackingLevel(serverName) <= ns.getHackingLevel();
                 let threads = "N/A";
-                let threadsPercent = "N/A";
-                if (Object.hasOwn(beingHacked, server)) {
-                    threads = (beingHacked[server].threads.hack + beingHacked[server].threads.hwgwHack) + "/" +
-                        (beingHacked[server].threads.weaken + beingHacked[server].threads.hwgwWeaken) + "/" +
-                        (beingHacked[server].threads.grow + beingHacked[server].threads.hwgwGrow);
-                    threadsPercent = Math.round((beingHacked[server].threads.hack + beingHacked[server].threads.hwgwHack) / beingHacked[server].threads.total * 100) + "/" +
-                        Math.round((beingHacked[server].threads.weaken + beingHacked[server].threads.hwgwWeaken) / beingHacked[server].threads.total * 100) + "/" +
-                        Math.round((beingHacked[server].threads.grow + beingHacked[server].threads.hwgwGrow) / beingHacked[server].threads.total * 100);
+                if (Object.hasOwn(beingHacked, serverName)) {
+                    threads = (beingHacked[serverName].threads.hack + beingHacked[serverName].threads.hwgwHack) + "/" +
+                        (beingHacked[serverName].threads.weaken + beingHacked[serverName].threads.hwgwWeaken) + "/" +
+                        (beingHacked[serverName].threads.grow + beingHacked[serverName].threads.hwgwGrow);
                 }
 
                 let serverData = [
-                    server,
-                    ns.hasRootAccess(server) ? "YES" : "NO",
+                    serverName,
+                    ns.hasRootAccess(serverName) ? "YES" : "NO",
                     hackable ? "YES" : "NO",
-                    Object.hasOwn(beingHacked, server) ? "YES" : "NO",
+                    Object.hasOwn(beingHacked, serverName) ? "YES" : "NO",
                     threads,
-                    threadsPercent,
                     ns.formatPercent(moneyAvailable / maxMoney || 0, 2),
                     ns.formatNumber(maxMoney, 4),
                     ns.formatPercent(securityLevel / minSecurityLevel, 2),
                     ns.formatNumber(minSecurityLevel, 4),
                     ns.formatRam(maxRam, 0),
+                    ns.getServer(serverName).cpuCores,
                     utils.millisecondsToTimeString(weakenTime),
                     maxMoney,
                 ];
                 tableData.push(serverData);
             }
         }
-        tableData = utils.sortTableByColumn(tableData, tableData[1].length - 1, false); // Sort by MONEY MAX ascending
+        let sortIndex = sort > -1 ? sort : tableData[1].length - 1;
+        tableData = utils.sortTableByColumn(tableData, sortIndex, false); // Sort by MONEY MAX ascending
         let markdownTable = utils.generateMarkdownTable(tableData);
         ns.tprint("\n" + markdownTable);
 

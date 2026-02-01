@@ -332,7 +332,7 @@ class HWGW {
         }
         let deploySchedule = [];
         let notScheduledThreads = 0;
-        let availableRam = {};
+        let tmpAvailableRam = {};
         for (let phase in target.params.phases) {
             let phaseThreads = target.params.phases[phase].threads;
             notScheduledThreads += phaseThreads;
@@ -342,11 +342,11 @@ class HWGW {
             for (let i in this.usableServersSorted) {
                 let serverName = this.usableServersSorted[i];
                 let server = this.usableServers[serverName];
-                if (!(serverName in availableRam)) {
-                    availableRam[serverName] = server.availableRam;
+                if (!(serverName in tmpAvailableRam)) {
+                    tmpAvailableRam[serverName] = server.availableRam;
                 }
                 // Try to schedule maximum threads on the current server
-                let maximumThreads = Math.floor(availableRam[serverName] / target.params.phases[phase].script.ram);
+                let maximumThreads = Math.floor(tmpAvailableRam[serverName] / target.params.phases[phase].script.ram);
                 let scheduledThreads = 0;
                 if (maximumThreads > 0) {
                     scheduledThreads = phaseThreads;
@@ -359,7 +359,7 @@ class HWGW {
 
                 phaseThreads -= scheduledThreads
                 notScheduledThreads -= scheduledThreads
-                availableRam[serverName] -= scheduledThreads * target.params.phases[phase].script.ram;
+                tmpAvailableRam[serverName] -= scheduledThreads * target.params.phases[phase].script.ram;
 
                 deploySchedule.push({
                     serverName: server.name,
