@@ -8,7 +8,8 @@ const HEADER = ["SERVER", "ROOTED", "HACKABLE", "HACKING", "H/W/G", "MONEY %", "
 const LOOP_DELAY = 500;
 const BANNER = "\n" + Figlet.write("SERVERS", "ansishadow");
 
-function isSelectedType(server, type, purchasedServers, ns) {
+/** @param {NS} ns  */
+function isSelectedType(server, type, ns) {
     let selected = null;
     switch (type) {
         case "target":
@@ -18,10 +19,10 @@ function isSelectedType(server, type, purchasedServers, ns) {
             selected = ns.hasRootAccess(server);
             break;
         case "usable":
-            selected = purchasedServers.indexOf(server) > -1 || (ns.hasRootAccess(server) && ns.getServerMaxRam(server) > 0);
+            selected = ns.getServer(server).purchasedByPlayer || (ns.hasRootAccess(server) && ns.getServerMaxRam(server) > 0);
             break;
         case "purchased":
-            selected = purchasedServers.indexOf(server) > -1;
+            selected = ns.getServer(server).purchasedByPlayer;
             break;
         case "all":
             selected = true;
@@ -49,7 +50,6 @@ export async function main(ns) {
     while (true) {
         ns.tprint(BANNER);
         let tableData = [HEADER];
-        let purchasedServers = ns.getPurchasedServers();
         let servers = utils.getServers();
         let beingHacked = {};
         let scripts = {};
@@ -62,7 +62,7 @@ export async function main(ns) {
         scripts[hackingScripts.hwgwGrow.path] = "hwgwGrow";
         scripts[hackingScripts.self.path] = "self";
         for (let server in servers) {
-            if (isSelectedType(server, "rooted", purchasedServers, ns)) {
+            if (isSelectedType(server, "rooted", ns)) {
                 let processList = ns.ps(server);
                 for (let j = 0; j < processList.length; j++) {
                     let process = processList[j];
@@ -91,7 +91,7 @@ export async function main(ns) {
         }
 
         for (let serverName in servers) {
-            if (isSelectedType(serverName, type, purchasedServers, ns)) {
+            if (isSelectedType(serverName, type, ns)) {
                 let maxMoney = ns.getServerMaxMoney(serverName);
                 let moneyAvailable = ns.getServerMoneyAvailable(serverName);
                 let securityLevel = ns.getServerSecurityLevel(serverName);
