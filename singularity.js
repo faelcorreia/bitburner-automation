@@ -5,4 +5,5 @@ export async function main(ns) {
     let singularityServers = new Servers(ns);
 
     await singularityServers.backdoorServers();
+    ns.tprint("Singularity script finished")
 }
