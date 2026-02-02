@@ -58,12 +58,41 @@ class HWGW {
         this.usableServersSorted = [];
         this.targetsSorted = [];
         this.queue = [];
+        this.idle = new Set();
         this.lastCount = {};
         // Targets currently being attacked (set of target names)
         this.attackingTargets = new Set();
 
         // Refresh network data, but resetting everything
         this.#refreshNetwork(true);
+    }
+
+    /**
+     * Add target to queue
+     * @param {string} targetName target name
+     * @returns {boolean} if target was added to the queue
+     */
+    addTargetToQueue(targetName) {
+        if (targetName in this.queue) {
+            return false;
+        }
+        this.queue.push(targetName);
+        this.idle.delete(targetName);
+        return true;
+    }
+
+    /**
+     * Get target from the queue
+     * @returns {string} first target on queue
+     */
+    getTargetFromQueue() {
+        if (this.queue.length == 0) {
+            return null;
+        }
+
+        let targetName = this.queue.shift();
+        this.idle.add(targetName);
+        return targetName;
     }
 
     /**
@@ -130,16 +159,22 @@ class HWGW {
                     };
                     this.#calculateParams(target);
                     this.targets[server] = target;
-                    if (target.params.stableCycleTime < MAXIMUM_STABLE_CYCLE_TIME) {
-                        this.queue.push(target);
-                    } else {
-                        this.ns.print("Not queueing " + target.name + " in this moment; too long stable cycle time")
-                    }
                 }
             }
         }
         this.targetsSorted = Object.keys(this.targets);
         this.targetsSorted.sort((a, b) => this.targets[b].params.moneyRate - this.targets[a].params.moneyRate);
+        for (let i = 0; i < this.targetsSorted.length; i++) {
+            let target = this.targets[this.targetsSorted[i]];
+            if (this.queue.indexOf(target.name) > -1 || this.idle.has(target.name)) {
+                continue;
+            }
+            if (target.params.stableCycleTime < MAXIMUM_STABLE_CYCLE_TIME) {
+                this.addTargetToQueue(target.name);
+            } else {
+                this.ns.print("Not queueing " + target.name + " in this moment; too long stable cycle time")
+            }
+        }
     }
 
     /**
@@ -258,10 +293,7 @@ class HWGW {
             if (maximumBlocks <= 0) {
                 return false;
             }
-            let multiplier = target.params.maxMoney / target.params.moneyAvailable;
-            if (!Number.isFinite(multiplier)) {
-                multiplier = 1 + START_HACK_FRACTION;
-            }
+            let multiplier = target.params.maxMoney / (target.params.moneyAvailable === 0 ? 1 : target.params.moneyAvailable);
             let neededGrowThreads = Math.ceil(this.ns.growthAnalyze(target.name, multiplier));
             // Needed blocks for maximum money increase
             let neededBlocks = Math.ceil(neededGrowThreads / growPerBlock)
@@ -335,10 +367,10 @@ class HWGW {
         let tmpAvailableRam = {};
         for (let phase in target.params.phases) {
             let phaseThreads = target.params.phases[phase].threads;
-            notScheduledThreads += phaseThreads;
             if (phaseThreads == 0) {
                 continue;
             }
+            notScheduledThreads += phaseThreads;
             for (let i in this.usableServersSorted) {
                 let serverName = this.usableServersSorted[i];
                 let server = this.usableServers[serverName];
@@ -455,21 +487,16 @@ class HWGW {
         // Iterate over queue (all targets in this moment)
         let queueSize = this.queue.length;
         for (let i = 0; i < queueSize; i++) {
-            let target = this.queue.shift();
+            let targetName = this.getTargetFromQueue();
+            let target = this.targets[targetName];
             if (!this.deployTarget(target)) {
                 this.ns.print("Not enough RAM for " + target.name);
-                this.queue.push(target);
+                this.addTargetToQueue(targetName);
             }
         }
         // Schedule others using available RAM
         this.#scheduleOthers();
         while (true) {
-            // Try to schedule a queued target
-            let queuedTarget = this.queue.shift();
-            if (queuedTarget && !this.deployTarget(queuedTarget)) {
-                this.ns.print("Not enough RAM for " + queuedTarget.name);
-                this.queue.push(queuedTarget);
-            }
             let finished = this.ns.readPort(DEFAULT_PORT);
             if (finished === "NULL PORT DATA") {
                 await this.ns.sleep(DEFAULT_INTERVAL);
@@ -487,7 +514,13 @@ class HWGW {
                 // Deploy again
                 if (!this.deployTarget(target)) {
                     this.ns.print("Not enough RAM for " + target.name);
-                    this.queue.push(target);
+                    this.addTargetToQueue(target.name);
+                }
+                // Try to schedule a queued target
+                let queuedTargetName = this.getTargetFromQueue();
+                if (queuedTargetName && !this.deployTarget(this.targets[queuedTargetName])) {
+                    this.ns.print("Not enough RAM for " + queuedTargetName);
+                    this.addTargetToQueue(queuedTargetName);
                 }
             }
         }
