@@ -52,14 +52,14 @@ class Investor {
                 if (longShares > 0 && forecast < (FORECAST_LONG_SELL_THRESHOLD - factor)) {
                     let soldPrice = this.ns.stock.sellStock(symbol, longShares);
                     if (soldPrice > 0) {
-                        this.ns.toast(symbol + " long sold; forecast less than long sell threshold (" + this.ns.formatPercent(forecast) + " < " + this.ns.formatPercent(FORECAST_LONG_SELL_THRESHOLD), this.ns.enums.ToastVariant.SUCCESS, TOAST_DURATION);
+                        this.ns.toast(symbol + " long sold; forecast < long sell threshold (" + this.ns.formatPercent(forecast) + " < " + this.ns.formatPercent(FORECAST_LONG_SELL_THRESHOLD), this.ns.enums.ToastVariant.SUCCESS, TOAST_DURATION);
                     }
                 }
                 try {
                     if (shortShares > 0 && forecast > (FORECAST_SHORT_SELL_THRESHOLD + factor)) {
                         let soldPrice = this.ns.stock.sellShort(symbol, shortShares);
                         if (soldPrice > 0) {
-                            this.ns.toast(symbol + " short sold; forecast great than short sell threshold (" + this.ns.formatPercent(forecast) + " > " + this.ns.formatPercent(FORECAST_SHORT_SELL_THRESHOLD), this.ns.enums.ToastVariant.SUCCESS, TOAST_DURATION);
+                            this.ns.toast(symbol + " short sold; forecast > short sell threshold (" + this.ns.formatPercent(forecast) + " > " + this.ns.formatPercent(FORECAST_SHORT_SELL_THRESHOLD), this.ns.enums.ToastVariant.SUCCESS, TOAST_DURATION);
                         }
                     }
                 }
@@ -98,7 +98,7 @@ class Investor {
                 if (maxLongShares * costPerStock * BROKERAGE_RATE > BROKERAGE_PRICE) {
                     let boughtPrice = this.ns.stock.buyStock(bestLongSymbol, maxLongShares);
                     if (boughtPrice > 0) {
-                        this.ns.toast(bestLongSymbol + " long bought; forecast great than buy threshold (" + this.ns.formatPercent(bestLongForecast) + " > " + this.ns.formatPercent(FORECAST_LONG_SELL_THRESHOLD), this.ns.enums.ToastVariant.SUCCESS, TOAST_DURATION);
+                        this.ns.toast(bestLongSymbol + " long bought; forecast > long buy threshold (" + this.ns.formatPercent(bestLongForecast) + " > " + this.ns.formatPercent(FORECAST_LONG_BUY_THRESHOLD - factor), this.ns.enums.ToastVariant.SUCCESS, TOAST_DURATION);
                     }
                 }
             }
@@ -110,7 +110,7 @@ class Investor {
                     if (maxShortShares * costPerStock * BROKERAGE_RATE > BROKERAGE_PRICE) {
                         let boughtPrice = this.ns.stock.buyShort(bestShortSymbol, maxShortShares);
                         if (boughtPrice > 0) {
-                            this.ns.toast(bestShortSymbol + " short bought; forecast less than buy threshold (" + this.ns.formatPercent(bestShortForecast) + " < " + this.ns.formatPercent(FORECAST_SHORT_SELL_THRESHOLD), this.ns.enums.ToastVariant.SUCCESS, TOAST_DURATION);
+                            this.ns.toast(bestShortSymbol + " short bought; forecast < short buy threshold (" + this.ns.formatPercent(bestShortForecast) + " < " + this.ns.formatPercent(FORECAST_SHORT_BUY_THRESHOLD + factor), this.ns.enums.ToastVariant.SUCCESS, TOAST_DURATION);
                         }
                     }
                 }

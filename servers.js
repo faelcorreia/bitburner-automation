@@ -124,11 +124,12 @@ export async function main(ns) {
                 tableData.push(serverData);
             }
         }
-        let sortIndex = sort > -1 ? sort : tableData[1].length - 1;
-        tableData = utils.sortTableByColumn(tableData, sortIndex, false); // Sort by MONEY MAX ascending
-        let markdownTable = utils.generateMarkdownTable(tableData);
-        ns.tprint("\n" + markdownTable);
-
+        if (tableData.length > 1) {
+            let sortIndex = sort > -1 ? sort : tableData[1].length - 1;
+            tableData = utils.sortTableByColumn(tableData, sortIndex, false); // Sort by MONEY MAX ascending
+            let markdownTable = utils.generateMarkdownTable(tableData);
+            ns.tprint("\n" + markdownTable);
+        }
         if (!loop) {
             break;
         }
