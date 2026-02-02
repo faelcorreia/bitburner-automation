@@ -2,7 +2,7 @@
 
 import { Utils } from "lib/utils";
 
-const HEADER = ["LOC", "CITY", "START SEC", "MAX SEC", "DIFFICULTY", "REP", "CASH", "REP"];
+const HEADER = ["LOC", "CITY", "START SEC", "MAX SEC", "DIFFICULTY", "REP", "CASH", "SOA"];
 
 /** @param {NS} ns */
 export async function main(ns) {

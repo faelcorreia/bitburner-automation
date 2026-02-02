@@ -25,3 +25,11 @@ export async function main(ns) {
         ns.tprint("\n")
     }
 }
+
+export function autocomplete(data, args) {
+    if (args.includes("--server")) {
+        return data.servers;
+    }
+
+    return ["--server"];
+}
