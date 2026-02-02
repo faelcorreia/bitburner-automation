@@ -52,14 +52,18 @@ class Investor {
                 if (longShares > 0 && forecast < (FORECAST_LONG_SELL_THRESHOLD - factor)) {
                     let soldPrice = this.ns.stock.sellStock(symbol, longShares);
                     if (soldPrice > 0) {
-                        this.ns.toast(symbol + " long sold; forecast < long sell threshold (" + this.ns.formatPercent(forecast) + " < " + this.ns.formatPercent(FORECAST_LONG_SELL_THRESHOLD), this.ns.enums.ToastVariant.SUCCESS, TOAST_DURATION);
+                        this.ns.toast(symbol + " long sold; forecast < long sell threshold (" +
+                            this.ns.formatPercent(forecast) + " < " + this.ns.formatPercent(FORECAST_LONG_SELL_THRESHOLD),
+                            this.ns.enums.ToastVariant.SUCCESS, TOAST_DURATION);
                     }
                 }
                 try {
                     if (shortShares > 0 && forecast > (FORECAST_SHORT_SELL_THRESHOLD + factor)) {
                         let soldPrice = this.ns.stock.sellShort(symbol, shortShares);
                         if (soldPrice > 0) {
-                            this.ns.toast(symbol + " short sold; forecast > short sell threshold (" + this.ns.formatPercent(forecast) + " > " + this.ns.formatPercent(FORECAST_SHORT_SELL_THRESHOLD), this.ns.enums.ToastVariant.SUCCESS, TOAST_DURATION);
+                            this.ns.toast(symbol + " short sold; forecast > short sell threshold (" +
+                                this.ns.formatPercent(forecast) + " > " + this.ns.formatPercent(FORECAST_SHORT_SELL_THRESHOLD),
+                                this.ns.enums.ToastVariant.SUCCESS, TOAST_DURATION);
                         }
                     }
                 }
@@ -69,53 +73,44 @@ class Investor {
             }
 
             // Buys if stock forecast get beyond the buy threshold
-            let bestLongSymbol = null;
-            let bestLongForecast = 0;
-            let bestShortSymbol = null;
-            let bestShortForecast = 0;
+            symbols.sort((a, b) => this.ns.stock.getForecast(b) - this.ns.stock.getForecast(a));
+            let spent = 0;
             for (let i = 0; i < symbols.length; i++) {
                 let symbol = symbols[i];
                 let forecast = this.ns.stock.getForecast(symbol);
-                if (!bestLongSymbol || forecast > bestLongForecast) {
-                    let longShares = this.ns.stock.getPosition(symbol)[0];
-                    if (longShares < this.ns.stock.getMaxShares(symbol)) {
-                        bestLongSymbol = symbol;
-                        bestLongForecast = forecast;
-                    }
-                }
-                if (!bestShortSymbol || forecast < bestShortForecast) {
-                    let shortShares = this.ns.stock.getPosition(symbol)[2];
-                    if (shortShares < this.ns.stock.getMaxShares(symbol)) {
-                        bestShortSymbol = symbol;
-                        bestShortForecast = forecast;
-                    }
-                }
-            }
+                let costPerStock = this.ns.stock.getAskPrice(symbol);
+                let position = this.ns.stock.getPosition(symbol);
+                let maxShares = this.ns.stock.getMaxShares(symbol);
 
-            if (bestLongForecast > (FORECAST_LONG_BUY_THRESHOLD - factor)) {
-                let costPerStock = this.ns.stock.getAskPrice(bestLongSymbol);
-                let maxLongShares = Math.min(Math.floor(budget / costPerStock), this.ns.stock.getMaxShares(bestLongSymbol) - this.ns.stock.getPosition(bestLongSymbol)[0]);
-                if (maxLongShares * costPerStock * BROKERAGE_RATE > BROKERAGE_PRICE) {
-                    let boughtPrice = this.ns.stock.buyStock(bestLongSymbol, maxLongShares);
-                    if (boughtPrice > 0) {
-                        this.ns.toast(bestLongSymbol + " long bought; forecast > long buy threshold (" + this.ns.formatPercent(bestLongForecast) + " > " + this.ns.formatPercent(FORECAST_LONG_BUY_THRESHOLD - factor), this.ns.enums.ToastVariant.SUCCESS, TOAST_DURATION);
-                    }
-                }
-            }
-
-            try {
-                if (bestShortForecast < (FORECAST_SHORT_BUY_THRESHOLD + factor)) {
-                    let costPerStock = this.ns.stock.getAskPrice(bestShortSymbol);
-                    let maxShortShares = Math.min(Math.floor(budget / costPerStock), this.ns.stock.getMaxShares(bestShortSymbol) - this.ns.stock.getPosition(bestShortSymbol)[0]);
-                    if (maxShortShares * costPerStock * BROKERAGE_RATE > BROKERAGE_PRICE) {
-                        let boughtPrice = this.ns.stock.buyShort(bestShortSymbol, maxShortShares);
+                if (forecast > (FORECAST_LONG_BUY_THRESHOLD - factor)) {
+                    let longShares = Math.min(Math.floor((budget - spent) / costPerStock), maxShares - position[0]);
+                    if (longShares * costPerStock * BROKERAGE_RATE > BROKERAGE_PRICE) {
+                        let boughtPrice = this.ns.stock.buyStock(symbol, longShares);
                         if (boughtPrice > 0) {
-                            this.ns.toast(bestShortSymbol + " short bought; forecast < short buy threshold (" + this.ns.formatPercent(bestShortForecast) + " < " + this.ns.formatPercent(FORECAST_SHORT_BUY_THRESHOLD + factor), this.ns.enums.ToastVariant.SUCCESS, TOAST_DURATION);
+                            this.ns.toast(symbol + " long bought; forecast > long buy threshold (" +
+                                this.ns.formatPercent(forecast) + " > " + this.ns.formatPercent(FORECAST_LONG_BUY_THRESHOLD - factor),
+                                this.ns.enums.ToastVariant.SUCCESS, TOAST_DURATION);
+                        }
+                        spent += boughtPrice * longShares;
+                    }
+                }
+
+                try {
+                    if (forecast < (FORECAST_SHORT_BUY_THRESHOLD + factor)) {
+                        let shortShares = Math.min(Math.floor((budget - spent) / costPerStock), maxShares - position[2]);
+                        if (shortShares * costPerStock * BROKERAGE_RATE > BROKERAGE_PRICE) {
+                            let boughtPrice = this.ns.stock.buyShort(symbol, shortShares);
+                            if (boughtPrice > 0) {
+                                this.ns.toast(symbol + " short bought; forecast < short buy threshold (" +
+                                    this.ns.formatPercent(forecast) + " < " + this.ns.formatPercent(FORECAST_SHORT_BUY_THRESHOLD + factor),
+                                    this.ns.enums.ToastVariant.SUCCESS, TOAST_DURATION);
+                            }
+                            spent += boughtPrice * shortShares;
                         }
                     }
+                } catch {
+                    this.ns.print("Short buy not available");
                 }
-            } catch {
-                this.ns.print("Short buy not available");
             }
 
             // Wait for next tick
