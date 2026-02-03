@@ -12,6 +12,12 @@ const LOOP_DELAY = 5;
 
 const BANNER = "\n" + Figlet.write("SPENDER", "ansishadow");
 
+const OPTIONS = [
+    ['loop', false],
+    ['keep', false],
+    ['hacknet', false]
+];
+
 /** @param {NS} ns */
 export async function main(ns) {
     ns.tprint(BANNER);
@@ -23,12 +29,10 @@ export async function main(ns) {
     ns.tprint("Using " + ns.formatRam(utils.getCurrentScriptRAMUsage()) + " of RAM");
 
     // Argument flags
-    let cmd = ns.flags([
-        ['loop', false],
-        ['keep', false]
-    ]);
+    let cmd = ns.flags(OPTIONS);
     let loop = cmd.loop;
     let keepMoneyForProgram = cmd.keep;
+    let manageHacknet = cmd.hacknet;
 
     // Define default print method
     let print = ns.tprint;
@@ -73,8 +77,14 @@ export async function main(ns) {
         let budget = currentMoney * BUDGET_PERCENTAGE;
 
         if (budget > 0) {
-            let serversBudget = budget * 0.5;
-            let hacknetBudget = budget * 0.5;
+            let serverPercentage = 1;
+            let hacknetPercentage = 0;
+            if (manageHacknet) {
+                serverPercentage = 0.5;
+                hacknetPercentage = 0.5;
+            }
+            let serversBudget = budget * serverPercentage;
+            let hacknetBudget = budget * hacknetPercentage;
             print("Using " + ns.formatPercent(budget / ns.getPlayer().money) + " ($" + ns.formatNumber(budget) + ") of current money");
             print("Budget for servers: $" + ns.formatNumber(serversBudget))
             print("Budget for Hacknet: $" + ns.formatNumber(hacknetBudget))
@@ -84,13 +94,15 @@ export async function main(ns) {
             if (spentOnServers == 0) {
                 print("No upgrade or purchase possible with defined budget")
             }
-            if ((serversBudget - spentOnServers) > 0) {
+            if ((serversBudget - spentOnServers) > 0 && manageHacknet) {
                 print("Budget not used by servers ($" + ns.formatNumber(serversBudget - spentOnServers) + ") will be destined for Hacknet")
             }
-            print("Starting Hacknet management...");
-            let spentOnHacknet = hacknet.manageHacknet(hacknetBudget + (serversBudget - spentOnServers));
-            if (spentOnHacknet == 0) {
-                print("No upgrade or purchase possible with defined budget ($" + ns.formatNumber(budget) + ")")
+            if (manageHacknet) {
+                print("Starting Hacknet management...");
+                let spentOnHacknet = hacknet.manageHacknet(hacknetBudget + (serversBudget - spentOnServers));
+                if (spentOnHacknet == 0) {
+                    print("No upgrade or purchase possible with defined budget ($" + ns.formatNumber(budget) + ")")
+                }
             }
         }
 
@@ -99,4 +111,8 @@ export async function main(ns) {
         }
         await ns.sleep(LOOP_DELAY * 60 * 1000);
     }
+}
+
+export function autocomplete(data, args) {
+    return OPTIONS.map(x => "--" + x[0]);
 }
