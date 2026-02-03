@@ -145,7 +145,7 @@ class HWGW {
             if (this.ns.getServer(a).cpuCores != this.ns.getServer(b).cpuCores) {
                 return this.ns.getServer(b).cpuCores - this.ns.getServer(a).cpuCores;
             }
-            return this.usableServers[b].availableRam - this.usableServers[a].availableRam;
+            return this.usableServers[a].availableRam - this.usableServers[b].availableRam;
         });
 
         // Determine which servers can be hacked
@@ -365,7 +365,9 @@ class HWGW {
         let deploySchedule = [];
         let notScheduledThreads = 0;
         let tmpAvailableRam = {};
-        for (let phase in target.params.phases) {
+        // Sort phases by RAM, descending
+        let phases = Object.keys(target.params.phases).sort((a, b) => target.params.phases[b].script.ram - target.params.phases[a].script.ram);
+        for (let phase of phases) {
             let phaseThreads = target.params.phases[phase].threads;
             if (phaseThreads == 0) {
                 continue;
