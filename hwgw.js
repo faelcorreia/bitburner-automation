@@ -23,7 +23,7 @@ const PHASES = Object.freeze({
 // Maximum stable cycle time in millis
 const MAXIMUM_STABLE_CYCLE_TIME = 5 * 60 * 1000;
 const START_HACK_FRACTION = 0.90;
-const HACK_FRACTION_STEP = 0.1;
+const HACK_FRACTION_STEP = 0.01;
 const LOG_DISABLED_METHODS = [
     "scan",
     "sleep",
@@ -250,7 +250,7 @@ class HWGW {
             last: last,
             lastCount: 0,
             stableCycleTime: stableCycleTime,
-            moneyRate: (this.ns.hackAnalyze(targetName) * moneyAvailable) / stableCycleTime
+            moneyRate: (this.ns.hackAnalyze(targetName) * maxMoney) / stableCycleTime
         }
         target.params = params;
     }
