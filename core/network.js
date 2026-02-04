@@ -11,7 +11,7 @@ export class Network {
      * @param {NS} ns
      * @param {boolean} [refreshScripts=false] 
      */
-    constructor(ns, refreshScripts = false) {
+    constructor(ns, refreshScripts = false, resetNetwork = false) {
         this.ns = ns;
         /** @type {Server[]} */
         this.servers = [];
@@ -21,10 +21,10 @@ export class Network {
         this.targets = [];
         /** @type {Target[]} */
         this.targetsQueue = [];
-        /** @type {Set<Target>} */
-        this.targetsBeingAttacked = new Set();
         /** @type {object} */
         this.reservedRAM = {};
+        /** @type {object} */
+        this.temporaryReservedRAM = {};
         /** @type {number} */
         this.freeNetworkRAM = 0;
         this.scripts = {
@@ -37,7 +37,9 @@ export class Network {
             // Script for share strategy
             shareRam: new Script(this.ns, "core/workers/shareRam.js")
         };
-        this.#resetNetwork(refreshScripts);
+        if (resetNetwork) {
+            this.#resetNetwork(refreshScripts);
+        }
     }
 
     /**
@@ -56,7 +58,7 @@ export class Network {
     #allShortCycleBeingAttacked() {
         for (let target of this.targets) {
             if (target.getStableCycleTime() < MAXIMUM_STABLE_CYCLE_TIME) {
-                if (!this.#isTargetBeingAttacked(target)) {
+                if (!target.processed) {
                     return false;
                 }
             }
@@ -70,10 +72,11 @@ export class Network {
     #scheduleShortCycleTargets() {
         this.resetReservedRAM();
         for (let target of this.targets) {
-            if (target.getStableCycleTime() < MAXIMUM_STABLE_CYCLE_TIME && this.#isTargetIdle(target)) {
+            if (!target.processed && target.getStableCycleTime() < MAXIMUM_STABLE_CYCLE_TIME) {
                 // Check if there is enough RAM for target
                 if (this.allocate(target)) {
                     this.addTargetToQueue(target);
+                    target.processed = true;
                 }
             }
         }
@@ -86,10 +89,11 @@ export class Network {
         this.resetReservedRAM();
         if (this.#allShortCycleBeingAttacked()) {
             for (let target of this.targets) {
-                if (this.#isTargetIdle(target)) {
+                if (!target.processed && target.getStableCycleTime() >= MAXIMUM_STABLE_CYCLE_TIME) {
                     // Check if there is enough RAM for target
                     if (this.allocate(target)) {
                         this.addTargetToQueue(target);
+                        target.processed = true;
                     }
                 }
             }
@@ -212,33 +216,6 @@ export class Network {
     }
 
     /**
-     * Check if target is in queue
-     * @param {Target} target 
-     * @returns {boolean}
-     */
-    #isTargetInQueue(target) {
-        return this.targetsQueue.some((x) => x.name === target.name);
-    }
-
-    /**
-     * Check if target is being attacked
-     * @param {Target} target 
-     * @returns {boolean}
-     */
-    #isTargetBeingAttacked(target) {
-        return this.targetsBeingAttacked.has(target);
-    }
-
-    /**
-     * Check if target is not in queue neither being attacked
-     * @param {Target} target 
-     * @returns {boolean}
-     */
-    #isTargetIdle(target) {
-        return !this.#isTargetInQueue(target) && !this.#isTargetBeingAttacked(target);
-    }
-
-    /**
      * Check if server is sharing RAM
      * @param {Server} server 
      * @returns {boolean}
@@ -252,11 +229,18 @@ export class Network {
      * @param {Server} server
      * @param {number} ramAmount 
      */
-    #reserveServerRAM(server, ramAmount) {
-        if (!(server.name in this.reservedRAM)) {
-            this.reservedRAM[server.name] = 0;
+    #reserveTemporaryServerRAM(server, ramAmount) {
+        if (!(server.name in this.temporaryReservedRAM)) {
+            this.temporaryReservedRAM[server.name] = 0;
         }
-        this.reservedRAM[server.name] += ramAmount;
+        this.temporaryReservedRAM[server.name] += ramAmount;
+    }
+
+    #commitReservedServerRAM() {
+        for (let server of this.servers) {
+            this.reservedRAM[server.name] += this.temporaryReservedRAM[server.name];
+        }
+        this.#resetTemporaryReservedRAM();
     }
 
     /**
@@ -265,6 +249,13 @@ export class Network {
     resetReservedRAM() {
         for (let server of this.servers) {
             this.reservedRAM[server.name] = 0;
+        }
+        this.#resetTemporaryReservedRAM();
+    }
+
+    #resetTemporaryReservedRAM() {
+        for (let server of this.servers) {
+            this.temporaryReservedRAM[server.name] = this.reservedRAM[server.name];
         }
     }
 
@@ -276,19 +267,24 @@ export class Network {
     #getFreeRam(server) {
         let freeRAM = server.getFreeRAM();
         // Decrease the reserved RAM for this server
-        if (server.name in this.reservedRAM) {
-            freeRAM -= this.reservedRAM[server.name];
+        if (server.name in this.temporaryReservedRAM) {
+            freeRAM -= this.temporaryReservedRAM[server.name];
         }
-        return freeRAM;
+        return Math.max(freeRAM, 0);
     }
 
     /**
-     * Allocate target to servers
+     * Allocate on a subset of servers
      * @param {Target} target target to allocate on servers
+     * @param {Server[]} servers subset of servers
      * @returns {object} allocation of threads in each server, null if not RAM available
      */
-    allocate(target) {
-        if (!target.calculateParams(this.freeNetworkRAM)) {
+    #allocate(target, servers) {
+        let freeNetworkRAM = 0;
+        for (let server of servers) {
+            freeNetworkRAM += this.#getFreeRam(server);
+        }
+        if (!target.calculateParams(freeNetworkRAM)) {
             return null;
         }
         let allocation = [];
@@ -301,7 +297,7 @@ export class Network {
                 continue;
             }
             notScheduledThreads += phaseThreads;
-            for (let server of this.servers) {
+            for (let server of servers) {
                 // Try to schedule maximum threads on the current server
                 let maximumThreads = Math.floor(this.#getFreeRam(server) / target.params.phases[phase].script.ram);
                 let scheduledThreads = 0;
@@ -317,7 +313,7 @@ export class Network {
                 phaseThreads -= scheduledThreads;
                 notScheduledThreads -= scheduledThreads;
                 // Reserve RAM for calculations
-                this.#reserveServerRAM(server, scheduledThreads * target.params.phases[phase].script.ram);
+                this.#reserveTemporaryServerRAM(server, scheduledThreads * target.params.phases[phase].script.ram);
 
                 allocation.push({
                     server: server,
@@ -334,7 +330,35 @@ export class Network {
         if (notScheduledThreads > 0) {
             return null;
         }
+        return allocation;
+    }
 
+    /**
+     * Allocate target to servers
+     * @param {Target} target target to allocate on servers
+     * @returns {object} allocation of threads in each server, null if not RAM available
+     */
+    allocate(target) {
+        let allocation = null;
+        let serversByCores = {};
+        for (let server of this.servers) {
+            let cores = this.ns.getServer(server.name).cpuCores;
+            if (!(cores in serversByCores)) {
+                serversByCores[cores] = [];
+            }
+            serversByCores[cores].push(server);
+        }
+        let coresList = Object.keys(serversByCores).map((x) => parseInt(x));
+        coresList.sort((a, b) => b - a);
+        for (let cores of coresList) {
+            let servers = serversByCores[cores];
+            allocation = this.#allocate(target, servers);
+            if (allocation) {
+                this.#commitReservedServerRAM();
+                break;
+            }
+            this.#resetTemporaryReservedRAM();
+        }
         return allocation;
     }
 
@@ -404,14 +428,9 @@ export class Network {
     /**
      * Add target to queue
      * @param {Target} target target
-     * @returns {boolean} if target was added to the queue
      */
     addTargetToQueue(target) {
-        if (this.#isTargetInQueue(target)) {
-            return false;
-        }
         this.targetsQueue.push(target);
-        return true;
     }
 
     /**
@@ -422,9 +441,23 @@ export class Network {
         if (this.targetsQueue.length == 0) {
             return null;
         }
+        return this.targetsQueue.shift();
+    }
 
-        let target = this.targetsQueue.shift();
-        return target;
+    /**
+    * Warn network that target is being attacked
+    */
+    attackStarted() {
+        this.#resetNetwork();
+    }
+
+    /**
+     * Warn network that attack stopped on target
+     * @param {Target} target
+     * @returns {boolean} false if target was not being attacked, true otherwise
+     */
+    attackStopped(target) {
+        this.#resetNetwork();
     }
 
     /**
@@ -459,34 +492,6 @@ export class Network {
             this.#unshareServerRam(server);
         }
         return this.exec(script, server, threads, ...args);
-    }
-
-    /**
-     * Warn network that target is being attacked
-     * @param {Target} target
-     * @returns {boolean} false if target already was being attacked, true otherwise
-     */
-    attackStarted(target) {
-        if (!this.#isTargetBeingAttacked(target)) {
-            this.targetsBeingAttacked.add(target);
-            this.#resetNetwork();
-            return true;
-        }
-        return false;
-    }
-
-    /**
-     * Warn network that attack stopped on target
-     * @param {Target} target
-     * @returns {boolean} false if target was not being attacked, true otherwise
-     */
-    attackStopped(target) {
-        if (this.#isTargetBeingAttacked(target)) {
-            this.targetsBeingAttacked.delete(target);
-            this.#resetNetwork();
-            return true;
-        }
-        return false;
     }
 
     /**

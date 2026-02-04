@@ -1,7 +1,7 @@
 import { Network } from "core/network";
 import { Target, BATCH_INTERVAL } from "models/target";
 
-const LOOP_INTERVAL = 1000;
+const LOOP_INTERVAL = 200;
 
 const LOG_DISABLED_METHODS = [
     "exec",
@@ -24,7 +24,7 @@ export class HWGW {
     /** @param {NS} ns  */
     constructor(ns) {
         this.ns = ns;
-        this.network = new Network(ns, true);
+        this.network = new Network(ns, true, true);
 
         // Disable spamming methods on log
         for (let i in LOG_DISABLED_METHODS) {

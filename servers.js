@@ -7,7 +7,7 @@ import "vendor/figlet"
 import { Figlet } from "vendor/figlet";
 
 const HEADER = ["SERVER", "ROOTED", "HACKABLE", "HACKING", "H/W/G", "MONEY %", "MONEY MAX", "SEC %", "SEC MIN", "RAM", "CORES", "WEAKEN"];
-const LOOP_DELAY = 500;
+const LOOP_DELAY = 1000;
 const BANNER = "\n" + Figlet.write("SERVERS", "ansishadow");
 const FLAGS = [
     ["type", "target"],
@@ -76,9 +76,6 @@ export async function main(ns) {
                         if (!Object.hasOwn(beingHacked, target)) {
                             beingHacked[target] = {
                                 threads: {
-                                    hack: 0,
-                                    weaken: 0,
-                                    grow: 0,
                                     hwgwHack: 0,
                                     hwgwWeaken: 0,
                                     hwgwGrow: 0,
@@ -106,9 +103,9 @@ export async function main(ns) {
                 let hackable = ns.getServerRequiredHackingLevel(server.name) <= ns.getHackingLevel();
                 let threads = "N/A";
                 if (Object.hasOwn(beingHacked, server.name)) {
-                    threads = (beingHacked[server.name].threads.hack + beingHacked[server.name].threads.hwgwHack) + "/" +
-                        (beingHacked[server.name].threads.weaken + beingHacked[server.name].threads.hwgwWeaken) + "/" +
-                        (beingHacked[server.name].threads.grow + beingHacked[server.name].threads.hwgwGrow);
+                    threads = (beingHacked[server.name].threads.hwgwHack) + "/" +
+                        (beingHacked[server.name].threads.hwgwWeaken) + "/" +
+                        (beingHacked[server.name].threads.hwgwGrow);
                 }
 
                 let serverData = [

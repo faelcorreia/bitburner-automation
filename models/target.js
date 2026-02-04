@@ -30,11 +30,12 @@ export class Target extends Server {
     constructor(server, scripts) {
         super(server.ns, server.name, server.path);
         this.scripts = scripts;
+        this.processed = false;
         this.params = null;
     }
 
     /** Calculate how many threads for the strategy */
-    calculateParams(freeNetworkRAM) {
+    calculateParams(freeNetworkRAM, cores) {
         let hackTime = this.ns.getHackTime(this.name);
         let weakenTime = this.ns.getWeakenTime(this.name);
         let growTime = this.ns.getGrowTime(this.name);
@@ -126,7 +127,7 @@ export class Target extends Server {
                 let rawGrowThreads = this.ns.growthAnalyze(this.name, growFactor);
                 // Workaround to prevent undergrown
                 let tmpGrowThreads = Math.ceil(rawGrowThreads * 1.05);
-                let tmpWeakenGrowThreads = Math.ceil(this.ns.growthAnalyzeSecurity(tmpGrowThreads, this.name) / this.ns.weakenAnalyze(1));
+                let tmpWeakenGrowThreads = Math.ceil(this.ns.growthAnalyzeSecurity(tmpGrowThreads) / this.ns.weakenAnalyze(1));
 
                 totalRam =
                     tmpHackThreads * this.scripts.hwgwHack.ram +
