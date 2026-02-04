@@ -1,10 +1,10 @@
-import { Utils } from "lib/utils";
+import { Network } from "core/network";
 
-export class Servers {
+export class SingularityServers {
     /** @param {NS} ns */
     constructor(ns) {
         this.ns = ns;
-        this.utils = new Utils(ns);
+        this.network = new Network(ns);
     }
 
     /** Connect directly to home */
@@ -26,7 +26,7 @@ export class Servers {
     /** Install backdoor on all root servers without backdoor installed */
     async backdoorServers() {
         this.connectToHome();
-        let servers = this.utils.getServers();
+        let servers = this.network.getServers();
         for (let serverName in servers) {
             // Ignore home
             if (serverName == "home")

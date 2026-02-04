@@ -1,4 +1,4 @@
-export class Factions {
+export class SingularityFactions {
     /** @param {NS} ns */
     constructor(ns) {
         this.ns = ns;
