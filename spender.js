@@ -1,7 +1,7 @@
 // File: spender.js
 
-import { PurchasedServers } from "./lib/purchasedServers";
-import { Hacknet } from "./lib/hacknet";
+import { PurchasedServers } from "core/purchasedServers";
+import { Hacknet } from "core/hacknet";
 import { Utils } from "lib/utils";
 import { Figlet } from "vendor/figlet";
 
