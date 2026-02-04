@@ -1,13 +1,13 @@
-// File: getfiles.js
+// File: files.js
 
-import { Utils } from "lib/utils";
+import { Network } from "core/network";
 
 /** @param {NS} ns */
 export async function main(ns) {
-    let utils = new Utils(ns);
-    let servers = utils.getServers();
-    for (let server in servers) {
-        let files = ns.ls(server);
+    let network = new Network(ns);
+    let servers = network.getServers();
+    for (let server of servers) {
+        let files = ns.ls(server.name);
         let filteredFiles = [];
         for (let j = 0; j < files.length; j++) {
             let file = files[j];
@@ -17,7 +17,7 @@ export async function main(ns) {
         }
         if (filteredFiles.length > 0) {
             ns.tprint("\n");
-            ns.tprint(server + "\n");
+            ns.tprint(server.name + "\n");
             for (let i = 0; i < filteredFiles.length; i++) {
                 ns.tprint("- " + filteredFiles[i]);
             }

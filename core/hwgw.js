@@ -1,5 +1,4 @@
 import { Network } from "core/network";
-import { Utils } from "lib/utils";
 import { Target, BATCH_INTERVAL } from "models/target";
 
 const LOOP_INTERVAL = 1000;
@@ -25,7 +24,6 @@ export class HWGW {
     /** @param {NS} ns  */
     constructor(ns) {
         this.ns = ns;
-        new Utils(ns).killOthers();
         this.network = new Network(ns, true);
 
         // Disable spamming methods on log

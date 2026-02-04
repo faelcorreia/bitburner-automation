@@ -1,12 +1,11 @@
 // File: infiltration.js
 
-import { Utils } from "lib/utils";
+import { UI } from "lib/ui";
 
 const HEADER = ["LOC", "CITY", "START SEC", "MAX SEC", "DIFFICULTY", "REP", "CASH", "SOA"];
 
 /** @param {NS} ns */
 export async function main(ns) {
-    let utils = new Utils(ns);
     let locations = ns.infiltration.getPossibleLocations();
     let tableData = [HEADER];
     for (let i = 0; i < locations.length; i++) {
@@ -25,5 +24,5 @@ export async function main(ns) {
         ]);
     }
     tableData.sort((a, b) => b[b.length - 1] - a[a.length - 1]);
-    ns.tprint("\n" + utils.generateMarkdownTable(tableData));
+    ns.tprint("\n" + UI.generateMarkdownTable(tableData));
 }

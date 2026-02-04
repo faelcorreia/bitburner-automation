@@ -1,6 +1,7 @@
 // File: servers.js
 
 import { Network } from "core/network";
+import { UI } from "lib/ui";
 import { Utils } from "lib/utils"
 import "vendor/figlet"
 import { Figlet } from "vendor/figlet";
@@ -126,7 +127,7 @@ export async function main(ns) {
         if (tableData.length > 1) {
             let sortIndex = sort > -1 ? sort : tableData[1].length - 1;
             tableData = utils.sortTableByColumn(tableData, sortIndex, false); // Sort by MONEY MAX ascending
-            let markdownTable = utils.generateMarkdownTable(tableData);
+            let markdownTable = UI.generateMarkdownTable(tableData);
             ns.tprint("\n" + markdownTable);
         }
         if (!loop) {
