@@ -38,7 +38,7 @@ export class HWGW {
      * @param {Target} target 
      * @returns {boolean} if attack was issue
      */
-    attackTarget(target) {
+    attemptAttackTarget(target) {
         let allocation = this.network.allocate(target);
         if (allocation) {
             target.params.lastPhaseCount = 0;
@@ -70,37 +70,35 @@ export class HWGW {
         let queueSize = this.network.targetsQueue.length;
         for (let i = 0; i < queueSize; i++) {
             let target = this.network.getTargetFromQueue();
-            if (!this.attackTarget(target)) {
+            if (!this.attemptAttackTarget(target)) {
                 this.ns.print("Not enough RAM for " + target.name);
                 this.network.addTargetToQueue(target);
             }
         }
         while (true) {
-            let finished = this.ns.readPort(DEFAULT_PORT);
-            if (finished === "NULL PORT DATA") {
+            // Try to schedule a queued target
+            let queuedTarget = this.network.getTargetFromQueue();
+            if (queuedTarget && !this.attemptAttackTarget(queuedTarget)) {
+                this.ns.print("Not enough RAM for " + queuedTarget.name);
+                this.network.addTargetToQueue(queuedTarget);
+            }
+
+            let data = this.ns.readPort(DEFAULT_PORT);
+            if (data === "NULL PORT DATA") {
                 await this.ns.sleep(DEFAULT_INTERVAL);
                 continue;
             }
-            finished = finished.split("|");
-            let finishedTargetName = finished[0];
-            let finishedPhase = finished[1];
-            let finishedTarget = this.network.getTarget(finishedTargetName);
-            finishedTarget.params.lastPhaseCount += finishedPhase === finishedTarget.params.lastPhase ? 1 : 0;
+            let target = this.network.getTarget(data.target);
+            target.params.lastPhaseCount += data.phase === target.params.lastPhase ? 1 : 0;
             // All last phases scheduled finished
-            if (finishedTarget.params.lastPhaseCount === finishedTarget.params.lastPhaseSize) {
+            if (target.params.lastPhaseCount === target.params.lastPhaseSize) {
                 // Wait a little bit
                 await this.ns.sleep(DEFAULT_INTERVAL);
-                this.network.attackStopped(finishedTarget);
+                this.network.attackStopped(target);
                 // Deploy again
-                if (!this.attackTarget(finishedTarget)) {
-                    this.ns.print("Not enough RAM for " + finishedTarget.name);
-                    this.network.addTargetToQueue(finishedTarget);
-                }
-                // Try to schedule a queued target
-                let queuedTarget = this.network.getTargetFromQueue();
-                if (queuedTarget && !this.attackTarget(queuedTarget)) {
-                    this.ns.print("Not enough RAM for " + queuedTarget.name);
-                    this.network.addTargetToQueue(queuedTarget);
+                if (!this.attemptAttackTarget(target)) {
+                    this.ns.print("Not enough RAM for " + target.name);
+                    this.network.addTargetToQueue(target);
                 }
             }
         }

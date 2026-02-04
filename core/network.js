@@ -150,7 +150,7 @@ export class Network {
      * Refresh all the network
      * @param {boolean} resetNetwork if should reset the network (copying and killing scripts) 
      */
-    #refreshNetwork(resetNetwork = false) {
+    #refreshNetwork(resetNetwork = false, recalculateParams = false) {
         let servers = this.getServers()
         this.freeNetworkRAM = 0;
 
@@ -178,6 +178,8 @@ export class Network {
                 this.ns.getServerRequiredHackingLevel(server.name) <= this.ns.getHackingLevel()) {
                 if (!this.#isAKnownTarget(server)) {
                     this.targets.push(new Target(server, Network.scripts, this.freeNetworkRAM));
+                } else if (!this.#isTargetBeingAttacked(server) && recalculateParams) {
+                    this.getTarget(server.name).calculateParams();
                 }
             }
         }
@@ -339,7 +341,7 @@ export class Network {
      * Share RAM if server is not running anything
      */
     shareIdleRam() {
-        this.#refreshNetwork();
+        this.#refreshNetwork(false, true);
         for (let i = 0; i < Network.servers.length; i++) {
             let serverName = Network.servers[i];
             if (this.ns.getServerUsedRam(serverName) == 0) {
@@ -465,7 +467,7 @@ export class Network {
      * @returns {boolean} false if target already was being attacked, true otherwise
      */
     attackStarted(target) {
-        this.#refreshNetwork();
+        this.#refreshNetwork(false, true);
         if (!this.#isTargetBeingAttacked(target)) {
             this.targetsBeingAttacked.add(target);
             return true;
@@ -479,7 +481,7 @@ export class Network {
      * @returns {boolean} false if target was not being attacked, true otherwise
      */
     attackStopped(target) {
-        this.#refreshNetwork();
+        this.#refreshNetwork(false, true);
         if (this.#isTargetBeingAttacked(target)) {
             this.targetsBeingAttacked.delete(target)
             return true;

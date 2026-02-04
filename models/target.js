@@ -32,7 +32,7 @@ export class Target extends Server {
         super(server.ns, server.name, server.path);
         this.scripts = scripts;
         Target.freeNetworkRAM = freeNetworkRAM;
-        this.#calculateParams();
+        this.calculateParams();
     }
 
     /** Calculate how many threads for the strategy */
@@ -130,7 +130,7 @@ export class Target extends Server {
      * Calculate params to batch strategy
      * @returns {object} params of the target
      */
-    #calculateParams() {
+    calculateParams() {
         let hackTime = this.ns.getHackTime(this.name);
         let weakenTime = this.ns.getWeakenTime(this.name);
         let growTime = this.ns.getGrowTime(this.name);
