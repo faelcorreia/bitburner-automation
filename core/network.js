@@ -45,13 +45,13 @@ export class Network {
         this.freeNetworkRAM = 0;
         this.scripts = {
             // Scripts for HWGW strategy
-            hwgwHack: new Script(this.ns, "lib/workers/hwgwHack.js"),
-            hwgwWeaken: new Script(this.ns, "lib/workers/hwgwWeaken.js"),
-            hwgwGrow: new Script(this.ns, "lib/workers/hwgwGrow.js"),
+            hwgwHack: new Script(this.ns, "core/workers/hwgwHack.js"),
+            hwgwWeaken: new Script(this.ns, "core/workers/hwgwWeaken.js"),
+            hwgwGrow: new Script(this.ns, "core/workers/hwgwGrow.js"),
             // Script for self-contained strategy
-            self: new Script(this.ns, "lib/workers/self.js"),
+            self: new Script(this.ns, "core/workers/self.js"),
             // Script for share strategy
-            shareRam: new Script(this.ns, "lib/workers/shareRam.js")
+            shareRam: new Script(this.ns, "core/workers/shareRam.js")
         };
         this.#resetNetwork(refreshScripts);
     }
