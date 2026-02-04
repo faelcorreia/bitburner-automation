@@ -1,6 +1,6 @@
 // File: spender.js
 
-import { Servers } from "./lib/servers";
+import { PurchasedServers } from "./lib/purchasedServers";
 import { Hacknet } from "./lib/hacknet";
 import { Utils } from "lib/utils";
 import { Figlet } from "vendor/figlet";
@@ -41,7 +41,7 @@ export async function main(ns) {
     }
 
     // Creating objects
-    let servers = new Servers(ns, print);
+    let purchasedServers = new PurchasedServers(ns, print);
     let hacknet = new Hacknet(ns, print);
 
     // Starting Spender
@@ -77,29 +77,29 @@ export async function main(ns) {
         let budget = currentMoney * BUDGET_PERCENTAGE;
 
         if (budget > 0) {
-            let serverPercentage = 1;
+            let purchasedServerPercentage = 1;
             let hacknetPercentage = 0;
             if (manageHacknet) {
-                serverPercentage = 0.5;
+                purchasedServerPercentage = 0.5;
                 hacknetPercentage = 0.5;
             }
-            let serversBudget = budget * serverPercentage;
+            let purchasedServersBudget = budget * purchasedServerPercentage;
             let hacknetBudget = budget * hacknetPercentage;
             print("Using " + ns.formatPercent(budget / ns.getPlayer().money) + " ($" + ns.formatNumber(budget) + ") of current money");
-            print("Budget for servers: $" + ns.formatNumber(serversBudget))
+            print("Budget for servers: $" + ns.formatNumber(purchasedServersBudget))
             print("Budget for Hacknet: $" + ns.formatNumber(hacknetBudget))
             print("---")
-            print("Starting server management...");
-            let spentOnServers = servers.manageServers(serversBudget);
-            if (spentOnServers == 0) {
+            print("Starting purchased servers management...");
+            let spentOnPurchasedServers = purchasedServers.managePurchasedServers(purchasedServersBudget);
+            if (spentOnPurchasedServers == 0) {
                 print("No upgrade or purchase possible with defined budget")
             }
-            if ((serversBudget - spentOnServers) > 0 && manageHacknet) {
-                print("Budget not used by servers ($" + ns.formatNumber(serversBudget - spentOnServers) + ") will be destined for Hacknet")
+            if ((purchasedServersBudget - spentOnPurchasedServers) > 0 && manageHacknet) {
+                print("Budget not used by servers ($" + ns.formatNumber(purchasedServersBudget - spentOnPurchasedServers) + ") will be destined for Hacknet")
             }
             if (manageHacknet) {
                 print("Starting Hacknet management...");
-                let spentOnHacknet = hacknet.manageHacknet(hacknetBudget + (serversBudget - spentOnServers));
+                let spentOnHacknet = hacknet.manageHacknet(hacknetBudget + (purchasedServersBudget - spentOnPurchasedServers));
                 if (spentOnHacknet == 0) {
                     print("No upgrade or purchase possible with defined budget ($" + ns.formatNumber(budget) + ")")
                 }
