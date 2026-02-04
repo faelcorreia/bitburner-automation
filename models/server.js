@@ -2,7 +2,7 @@
 
 export class Server {
     /**
-     * @param {NS} ns
+     * @param {NS} ns 
      * @param {string} serverName
      * @param {string[]} path
      */

@@ -11,15 +11,39 @@ export class Network {
     static servers = [];
     /** @type {Set<Server>} */
     static serversSharingRam = new Set();
+    /** @type {Target[]} */
+    static targets = [];
+    /** @type {Target[]} */
+    static targetsQueue = [];
+    /** @type {Set<Target>} */
+    static targetsBeingAttacked = new Set();
+    /** @type {number} */
+    static freeNetworkRAM = 0;
+    /** @type {object} */
+    static reservedRAM = {};
+    static scripts = {};
 
     /**
      * @param {NS} ns
-     * @param {boolean} [resetNetwork=false] 
+     * @param {boolean} [refreshScripts=false] 
      */
-    constructor(ns, resetNetwork = false) {
+    constructor(ns, refreshScripts = false) {
         this.ns = ns;
-
-        Network.scripts = {
+        /** @type {Server[]} */
+        this.servers = [];
+        /** @type {Set<Server>} */
+        this.serversSharingRam = new Set();
+        /** @type {Target[]} */
+        this.targets = [];
+        /** @type {Target[]} */
+        this.targetsQueue = [];
+        /** @type {Set<Target>} */
+        this.targetsBeingAttacked = new Set();
+        /** @type {object} */
+        this.reservedRAM = {};
+        /** @type {number} */
+        this.freeNetworkRAM = 0;
+        this.scripts = {
             // Scripts for HWGW strategy
             hwgwHack: new Script(this.ns, "lib/workers/hwgwHack.js"),
             hwgwWeaken: new Script(this.ns, "lib/workers/hwgwWeaken.js"),
@@ -29,23 +53,11 @@ export class Network {
             // Script for share strategy
             shareRam: new Script(this.ns, "lib/workers/shareRam.js")
         };
+        this.#resetNetwork(refreshScripts);
+    }
 
-        if (resetNetwork) {
-            Network.servers = [];
-            Network.serversSharingRam = new Set();
-        }
-
-        /** @type {Target[]} */
-        this.targets = [];
-        /** @type {Target[]} */
-        this.targetsQueue = [];
-        /** @type {Set<Target>} */
-        this.targetsBeingAttacked = new Set();
-
-        this.reservedRAM = {};
-
-        this.freeNetworkRAM = 0;
-        this.#refreshNetwork(resetNetwork);
+    getQueueSize() {
+        return this.targetsQueue.length;
     }
 
     /**
@@ -55,7 +67,7 @@ export class Network {
      */
     #allShortCycleBeingAttacked() {
         for (let target of this.targets) {
-            if (target.params.stableCycleTime < MAXIMUM_STABLE_CYCLE_TIME) {
+            if (target.getStableCycleTime() < MAXIMUM_STABLE_CYCLE_TIME) {
                 if (!this.#isTargetBeingAttacked(target)) {
                     return false;
                 }
@@ -68,19 +80,22 @@ export class Network {
      * Schedule all targets with short cycle time
      */
     #scheduleShortCycleTargets() {
+        this.resetReservedRAM();
         for (let target of this.targets) {
-            if (target.params.stableCycleTime < MAXIMUM_STABLE_CYCLE_TIME && this.#isTargetIdle(target)) {
+            if (target.getStableCycleTime() < MAXIMUM_STABLE_CYCLE_TIME && this.#isTargetIdle(target)) {
                 // Check if there is enough RAM for target
                 if (this.allocate(target)) {
                     this.addTargetToQueue(target);
                 }
             }
         }
+        this.resetReservedRAM();
     }
     /**
      * If all short cycle targets are currently being attacked, queue remaining targets
      */
     #scheduleLongCycleTargets() {
+        this.resetReservedRAM();
         if (this.#allShortCycleBeingAttacked()) {
             for (let target of this.targets) {
                 if (this.#isTargetIdle(target)) {
@@ -91,34 +106,35 @@ export class Network {
                 }
             }
         }
+        this.resetReservedRAM();
     }
 
     /** 
      * Returns all servers from the network
      * @param {string} rootHost
-     * @returns {object}
+     * @returns {Server[]}
      */
     getServers(rootHost = "home") {
-        let servers = {};
+        let serversMap = {};
         let path = [];
-        this.#getServers(rootHost, servers, path);
-        return servers;
+        this.#getServers(rootHost, serversMap, path);
+        return Object.values(serversMap);
     }
 
     /** 
      * Recursive method to return all servers from the network
      * @param {string} host 
-     * @param {object} servers 
+     * @param {object} serversMap 
      * @param {string[]} path 
      */
-    #getServers(host, servers, path) {
+    #getServers(host, serversMap, path) {
         let _path = [...path].concat(host);
-        servers[host] = new Server(this.ns, host, _path);
+        serversMap[host] = new Server(this.ns, host, _path);
         let neighbors = this.ns.scan(host);
         if (neighbors.length > 0) {
             for (let neighbor of neighbors) {
-                if (!servers.hasOwnProperty(neighbor)) {
-                    this.#getServers(neighbor, servers, _path);
+                if (!(neighbor in serversMap)) {
+                    this.#getServers(neighbor, serversMap, _path);
                 }
             }
         }
@@ -129,8 +145,8 @@ export class Network {
      * @param {Server} server 
      */
     #killScripts(server) {
-        for (let scriptName in Network.scripts) {
-            let script = Network.scripts[scriptName];
+        for (let scriptName in this.scripts) {
+            let script = this.scripts[scriptName];
             this.ns.scriptKill(script.path, server.name);
         }
     }
@@ -140,35 +156,32 @@ export class Network {
      * @param {Server} server 
      */
     #copyScripts(server) {
-        for (let scriptName in Network.scripts) {
-            let script = Network.scripts[scriptName];
+        for (let scriptName in this.scripts) {
+            let script = this.scripts[scriptName];
             this.ns.scp(script.path, server.name);
         }
     }
 
     /**
      * Refresh all the network
-     * @param {boolean} resetNetwork if should reset the network (copying and killing scripts) 
+     * @param {boolean} [refreshScripts=false] if workers scripts should be killed and recopied
      */
-    #refreshNetwork(resetNetwork = false, recalculateParams = false) {
+    #resetNetwork(refreshScripts = false) {
         let servers = this.getServers()
         this.freeNetworkRAM = 0;
 
-
-        for (let serverName in servers) {
-            let server = servers[serverName];
-            if (resetNetwork) {
+        for (let server of servers) {
+            if (refreshScripts)
                 this.#killScripts(server);
-            }
 
             // Determine which servers are rooted
             if (this.ns.hasRootAccess(server.name)) {
-                if (resetNetwork) {
+                if (refreshScripts)
                     this.#copyScripts(server);
-                }
+
                 this.freeNetworkRAM += server.getFreeRAM();
                 if (!this.#isAKnownServer(server)) {
-                    Network.servers.push(server);
+                    this.servers.push(server);
                 }
             }
 
@@ -176,10 +189,10 @@ export class Network {
             if (this.ns.hasRootAccess(server.name) &&
                 this.ns.getServerMaxMoney(server.name) > 0 &&
                 this.ns.getServerRequiredHackingLevel(server.name) <= this.ns.getHackingLevel()) {
+
                 if (!this.#isAKnownTarget(server)) {
-                    this.targets.push(new Target(server, Network.scripts, this.freeNetworkRAM));
-                } else if (!this.#isTargetBeingAttacked(server) && recalculateParams) {
-                    this.getTarget(server.name).calculateParams();
+                    let target = new Target(server, this.scripts);
+                    this.targets.push(target);
                 }
             }
         }
@@ -189,7 +202,7 @@ export class Network {
         this.sortTargets();
 
         this.#scheduleShortCycleTargets();
-        this.#scheduleLongCycleTargets();
+        //this.#scheduleLongCycleTargets();
     }
 
     /**
@@ -207,7 +220,7 @@ export class Network {
      * @returns {boolean}
      */
     #isAKnownServer(server) {
-        return Network.servers.some((x) => x.name === server.name);
+        return this.servers.some((x) => x.name === server.name);
     }
 
     /**
@@ -225,7 +238,7 @@ export class Network {
      * @returns {boolean}
      */
     #isTargetBeingAttacked(target) {
-        return Array.from(this.targetsBeingAttacked).some((x) => x.name === target.name);
+        return this.targetsBeingAttacked.has(target);
     }
 
     /**
@@ -243,7 +256,7 @@ export class Network {
      * @returns {boolean}
      */
     #isServerSharingRAM(server) {
-        return Array.from(Network.serversSharingRam).some((x) => x.name === server.name);
+        return this.serversSharingRam.has(server);
     }
 
     /**
@@ -252,18 +265,19 @@ export class Network {
      * @param {number} ramAmount 
      */
     #reserveServerRAM(server, ramAmount) {
-        if (!server.name in this.reservedRAM) {
+        if (!(server.name in this.reservedRAM)) {
             this.reservedRAM[server.name] = 0;
         }
         this.reservedRAM[server.name] += ramAmount;
     }
 
     /**
-     * Reset reserved server RAM after calculations
-     * @param {Server} server server
+     * Reset reserved RAM
      */
-    #resetReservedRAM(server) {
-        this.reservedRAM[server.name] = 0;
+    resetReservedRAM() {
+        for (let server of this.servers) {
+            this.reservedRAM[server.name] = 0;
+        }
     }
 
     /**
@@ -274,7 +288,7 @@ export class Network {
     #getFreeRam(server) {
         let freeRAM = server.getFreeRAM();
         // Decrease the reserved RAM for this server
-        if (Object.hasOwn(this.reservedRAM, server.name)) {
+        if (server.name in this.reservedRAM) {
             freeRAM -= this.reservedRAM[server.name];
         }
         return freeRAM;
@@ -286,6 +300,9 @@ export class Network {
      * @returns {object} allocation of threads in each server, null if not RAM available
      */
     allocate(target) {
+        if (!target.calculateParams(this.freeNetworkRAM)) {
+            return null;
+        }
         let allocation = [];
         let notScheduledThreads = 0;
         // Sort phases by RAM, descending
@@ -296,7 +313,7 @@ export class Network {
                 continue;
             }
             notScheduledThreads += phaseThreads;
-            for (let server of Network.servers) {
+            for (let server of this.servers) {
                 // Try to schedule maximum threads on the current server
                 let maximumThreads = Math.floor(this.#getFreeRam(server) / target.params.phases[phase].script.ram);
                 let scheduledThreads = 0;
@@ -319,15 +336,11 @@ export class Network {
                     phase: phase,
                     script: target.params.phases[phase].script,
                     threads: scheduledThreads
-                })
+                });
                 if (phaseThreads == 0) {
                     break;
                 }
             }
-        }
-        // Reset reserved RAM
-        for (let server of Network.servers) {
-            this.#resetReservedRAM(server);
         }
         // Can't schedule all threads needed for selected mode 
         if (notScheduledThreads > 0) {
@@ -341,11 +354,10 @@ export class Network {
      * Share RAM if server is not running anything
      */
     shareIdleRam() {
-        this.#refreshNetwork(false, true);
-        for (let i = 0; i < Network.servers.length; i++) {
-            let serverName = Network.servers[i];
+        for (let i = 0; i < this.servers.length; i++) {
+            let serverName = this.servers[i];
             if (this.ns.getServerUsedRam(serverName) == 0) {
-                let threads = Math.floor(this.ns.getServerMaxRam(serverName) / Network.scripts.shareRam.ram);
+                let threads = Math.floor(this.ns.getServerMaxRam(serverName) / this.scripts.shareRam.ram);
                 if (threads > 0) {
                     this.#shareServerRam(serverName, threads);
                 }
@@ -357,7 +369,7 @@ export class Network {
      * Sorts servers by cpu core descending than by free RAM ascending
      */
     sortServers() {
-        Network.servers.sort((a, b) => {
+        this.servers.sort((a, b) => {
             if (this.ns.getServer(b.name).cpuCores !== this.ns.getServer(a.name).cpuCores) {
                 return this.ns.getServer(b.name).cpuCores - this.ns.getServer(a.name).cpuCores;
             }
@@ -369,7 +381,7 @@ export class Network {
      * Sort targets using custom methods
      */
     sortTargets() {
-        this.targets.sort((a, b) => b.params.efficiency - a.params.efficiency);
+        this.targets.sort((a, b) => b.getEfficiency() - a.getEfficiency());
     }
 
     /**
@@ -380,8 +392,8 @@ export class Network {
      */
     #shareServerRam(server, threads) {
         if (!this.#isServerSharingRAM(server)) {
-            this.ns.exec(Network.scripts.shareRam.path, server.name, threads);
-            Network.serversSharingRam.add(server);
+            this.ns.exec(this.scripts.shareRam.path, server.name, threads);
+            this.serversSharingRam.add(server);
             return true;
         }
         return false;
@@ -394,8 +406,8 @@ export class Network {
      */
     #unshareServerRam(server) {
         if (this.#isServerSharingRAM(server)) {
-            this.ns.scriptKill(Network.scripts.shareRam.path, server.name);
-            Network.serversSharingRam.delete(server);
+            this.ns.scriptKill(this.scripts.shareRam.path, server.name);
+            this.serversSharingRam.delete(server);
             return true;
         }
         return false;
@@ -467,9 +479,9 @@ export class Network {
      * @returns {boolean} false if target already was being attacked, true otherwise
      */
     attackStarted(target) {
-        this.#refreshNetwork(false, true);
         if (!this.#isTargetBeingAttacked(target)) {
             this.targetsBeingAttacked.add(target);
+            this.#resetNetwork();
             return true;
         }
         return false;
@@ -481,9 +493,9 @@ export class Network {
      * @returns {boolean} false if target was not being attacked, true otherwise
      */
     attackStopped(target) {
-        this.#refreshNetwork(false, true);
         if (this.#isTargetBeingAttacked(target)) {
-            this.targetsBeingAttacked.delete(target)
+            this.targetsBeingAttacked.delete(target);
+            this.#resetNetwork();
             return true;
         }
         return false;

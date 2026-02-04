@@ -1,5 +1,6 @@
 
 import { HWGW } from "core/hwgw";
+import { Utils } from "lib/utils";
 import { Figlet } from "vendor/figlet";
 
 const BANNER = "\n" + Figlet.write("HWGW", "ansishadow");
@@ -8,7 +9,8 @@ const BANNER = "\n" + Figlet.write("HWGW", "ansishadow");
 export async function main(ns) {
     ns.tprint(BANNER);
     let hwgw = new HWGW(ns);
-    ns.tprint("Using " + ns.formatRam(hwgw.utils.getCurrentScriptRAMUsage()) + " of RAM");
+    let utils = new Utils(ns);
+    ns.tprint("Using " + ns.formatRam(utils.getCurrentScriptRAMUsage()) + " of RAM");
 
     await hwgw.deploy();
 };
