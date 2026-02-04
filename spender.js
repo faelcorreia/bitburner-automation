@@ -12,7 +12,7 @@ const LOOP_DELAY = 5;
 
 const BANNER = "\n" + Figlet.write("SPENDER", "ansishadow");
 
-const OPTIONS = [
+const FLAGS = [
     ['loop', false],
     ['keep', false],
     ['hacknet', false]
@@ -29,7 +29,7 @@ export async function main(ns) {
     ns.tprint("Using " + ns.formatRam(utils.getCurrentScriptRAMUsage()) + " of RAM");
 
     // Argument flags
-    let cmd = ns.flags(OPTIONS);
+    let cmd = ns.flags(FLAGS);
     let loop = cmd.loop;
     let keepMoneyForProgram = cmd.keep;
     let manageHacknet = cmd.hacknet;
@@ -114,5 +114,5 @@ export async function main(ns) {
 }
 
 export function autocomplete(data, args) {
-    return OPTIONS.map(x => "--" + x[0]);
+    return FLAGS.map(x => "--" + x[0]);
 }

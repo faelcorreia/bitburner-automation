@@ -9,6 +9,11 @@ import { Figlet } from "vendor/figlet";
 const HEADER = ["SERVER", "ROOTED", "HACKABLE", "HACKING", "H/W/G", "MONEY %", "MONEY MAX", "SEC %", "SEC MIN", "RAM", "CORES", "WEAKEN"];
 const LOOP_DELAY = 500;
 const BANNER = "\n" + Figlet.write("SERVERS", "ansishadow");
+const FLAGS = [
+    ["type", "target"],
+    ["loop", false],
+    ["sort", -1]
+];
 
 /** @param {NS} ns  */
 function isSelectedType(serverName, type, ns) {
@@ -135,4 +140,11 @@ export async function main(ns) {
         }
         await ns.sleep(LOOP_DELAY);
     }
+}
+
+export function autocomplete(data, args) {
+    let types = ["target", "rooted", "usable", "purchased", "all"];
+    if (args[args.length - 1] == "--type" || (args[args.length - 2] == "--type" && !types.includes(args[args.length - 1])))
+        return types;
+    return FLAGS.map(x => "--" + x[0]);
 }

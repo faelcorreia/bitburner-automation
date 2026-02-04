@@ -126,7 +126,7 @@ export class Target extends Server {
                 let rawGrowThreads = this.ns.growthAnalyze(this.name, growFactor);
                 // Workaround to prevent undergrown
                 let tmpGrowThreads = Math.ceil(rawGrowThreads * 1.05);
-                let tmpWeakenGrowThreads = Math.ceil(this.ns.growthAnalyzeSecurity(tmpGrowThreads) / this.ns.weakenAnalyze(1));
+                let tmpWeakenGrowThreads = Math.ceil(this.ns.growthAnalyzeSecurity(tmpGrowThreads, this.name) / this.ns.weakenAnalyze(1));
 
                 totalRam =
                     tmpHackThreads * this.scripts.hwgwHack.ram +

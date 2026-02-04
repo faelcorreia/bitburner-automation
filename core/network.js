@@ -7,22 +7,6 @@ import { Target } from "models/target";
 const MAXIMUM_STABLE_CYCLE_TIME = 5 * 60 * 1000;
 
 export class Network {
-    /** @type {Server[]} */
-    static servers = [];
-    /** @type {Set<Server>} */
-    static serversSharingRam = new Set();
-    /** @type {Target[]} */
-    static targets = [];
-    /** @type {Target[]} */
-    static targetsQueue = [];
-    /** @type {Set<Target>} */
-    static targetsBeingAttacked = new Set();
-    /** @type {number} */
-    static freeNetworkRAM = 0;
-    /** @type {object} */
-    static reservedRAM = {};
-    static scripts = {};
-
     /**
      * @param {NS} ns
      * @param {boolean} [refreshScripts=false] 
@@ -56,6 +40,10 @@ export class Network {
         this.#resetNetwork(refreshScripts);
     }
 
+    /**
+     * Returns the size of the targets queue
+     * @returns {number} size of the queue
+     */
     getQueueSize() {
         return this.targetsQueue.length;
     }
@@ -202,7 +190,7 @@ export class Network {
         this.sortTargets();
 
         this.#scheduleShortCycleTargets();
-        //this.#scheduleLongCycleTargets();
+        this.#scheduleLongCycleTargets();
     }
 
     /**
