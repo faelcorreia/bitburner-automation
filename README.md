@@ -12,7 +12,7 @@ A lot still needed to implement.
 
 The following scripts are located in the repository root. Short descriptions explain their purpose and typical usage.
 
-- `all.js`: Simple orchestrator that runs the main automation scripts (`autocrack.js`, `spender.js`, `hwgw.js`).
+- `augmentations.js`: Lists augmentations available from factions, showing ownership status and stat multipliers. Supports specifying different stats (e.g., `--stat hacking`) to filter and sort augmentations by their impact on that stat.
 - `autocrack.js`: Automatically finds and cracks servers across the network using the hacking utilities. Supports a `--loop` flag to run continuously with a configurable delay.
 - `files.js`: Lists files on all servers that are not `.exe` or `.js`.
 - `hwgw.js`: Implements the distributed Hack/Weaken/Grow (HW/GW) batching strategy. Calculates timings and threads, schedules batches across available servers, and synchronizes phase completion through a port.
