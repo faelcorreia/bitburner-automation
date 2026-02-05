@@ -49,7 +49,6 @@ export async function main(ns) {
 
     let cmd = ns.flags(FLAGS);
     let argStats = cmd.stat;
-    ns.tprint(argStats)
 
     for (let stat of argStats) {
         if (!ALLOWED_STATS.includes(stat)) {
@@ -57,7 +56,7 @@ export async function main(ns) {
             ns.exit();
         }
     }
-    const header = ["AUG", "STATUS", "FACTIONS", ...argStats.map(s => s.toUpperCase())];
+    const header = ["AUG", "STATUS", "FACTIONS", "REP", "PRICE", ...argStats.map(s => s.toUpperCase())];
     let tableData = [header];
     let augsObj = {};
 
@@ -81,7 +80,6 @@ export async function main(ns) {
             }
             for (let argStat of argStats) {
                 if (augsObj[aug]) {
-                    ns.tprint(augsObj[aug])
                     if (!augsObj[aug].factions.includes(factionName)) {
                         augsObj[aug].factions.push(factionName);
                     }
@@ -93,6 +91,8 @@ export async function main(ns) {
                 let augStatus = ns.singularity.getOwnedAugmentations().includes(aug) ? UI.styleText("OWNED", { color: "green", bold: true }) : UI.styleText("NOT OWNED", { color: "red", bold: true });
                 augsObj[aug] = {
                     status: augStatus,
+                    rep: ns.singularity.getAugmentationRepReq(aug),
+                    price: ns.singularity.getAugmentationPrice(aug),
                     factions: [factionName],
                     stats: [stats[argStat]],
                 };
@@ -104,12 +104,13 @@ export async function main(ns) {
             UI.styleText(aug, { bold: true }),
             augsObj[aug].status,
             augsObj[aug].factions.join("\n"),
+            ns.formatNumber(augsObj[aug].rep),
+            ns.formatNumber(augsObj[aug].price),
             ...(augsObj[aug].stats.map(s => ns.formatPercent(s))),
             augsObj[aug].stats[augsObj[aug].stats.length - 1]
         ];
         tableData.push(row);
     }
-    ns.tprint(tableData);
 
     tableData = utils.sortTableByColumn(tableData, tableData[1].length - 1, true);
     ns.tprint("\n" + UI.generateTableView(tableData));

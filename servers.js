@@ -3,12 +3,9 @@
 import { Network } from "core/network";
 import { UI } from "lib/ui";
 import { Utils } from "lib/utils"
-import "vendor/figlet"
-import { Figlet } from "vendor/figlet";
 
 const HEADER = ["SERVER", "ROOTED", "HACKABLE", "HACKING", "H/W/G", "MONEY %", "MONEY MAX", "SEC %", "SEC MIN", "RAM", "CORES", "WEAKEN"];
 const LOOP_DELAY = 1000;
-const BANNER = "\n" + Figlet.write("SERVERS", "ansishadow");
 const FLAGS = [
     ["type", "target"],
     ["loop", false],
@@ -52,7 +49,7 @@ export async function main(ns) {
     let loop = cmd.loop;
     let sort = cmd.sort;
     while (true) {
-        ns.tprint(BANNER);
+        ns.tprint(UI.generateBanner(ns, "SERVERS"));
         let tableData = [HEADER];
         let servers = network.getServers();
         let beingHacked = {};
