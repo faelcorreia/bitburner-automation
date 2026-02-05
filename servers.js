@@ -47,11 +47,7 @@ export async function main(ns) {
     let utils = new Utils(ns);
     let network = new Network(ns);
     utils.killOthers();
-    let cmd = ns.flags([
-        ["type", "target"],
-        ["loop", false],
-        ["sort", -1]
-    ]);
+    let cmd = ns.flags(FLAGS);
     let type = cmd.type;
     let loop = cmd.loop;
     let sort = cmd.sort;
@@ -121,7 +117,7 @@ export async function main(ns) {
                     ns.formatRam(maxRam, 0),
                     ns.getServer(server.name).cpuCores,
                     utils.millisecondsToTimeString(weakenTime),
-                    maxMoney,
+                    maxMoney
                 ];
                 tableData.push(serverData);
             }
@@ -129,8 +125,8 @@ export async function main(ns) {
         if (tableData.length > 1) {
             let sortIndex = sort > -1 ? sort : tableData[1].length - 1;
             tableData = utils.sortTableByColumn(tableData, sortIndex, false); // Sort by MONEY MAX ascending
-            let markdownTable = UI.generateMarkdownTable(tableData);
-            ns.tprint("\n" + markdownTable);
+            let tableView = UI.generateTableView(tableData);
+            ns.tprint("\n" + tableView);
         }
         if (!loop) {
             break;

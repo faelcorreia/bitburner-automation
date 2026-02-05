@@ -174,8 +174,8 @@ class Investor {
         for (let i = 0; i < tableData[tableData.length - 1].length; i++) {
             tableData[tableData.length - 1][i] = UI.styleText(tableData[tableData.length - 1][i], { color: "yellow", bold: true });
         }
-        let markdown = UI.generateMarkdownTable(tableData);
-        this.ns.tprint("\n" + markdown);
+        let tableView = UI.generateTableView(tableData);
+        this.ns.tprint("\n" + tableView);
     }
 
     printStocksTable() {
@@ -195,8 +195,8 @@ class Investor {
             ]);
         }
         tableData.sort((a, b) => b[b.length - 1] - a[a.length - 1])
-        let markdown = UI.generateMarkdownTable(tableData);
-        this.ns.tprint("\n" + markdown);
+        let tableView = UI.generateTableView(tableData);
+        this.ns.tprint("\n" + tableView);
     }
 }
 
