@@ -27,28 +27,28 @@ export class SingularityServers {
     async backdoorServers() {
         this.connectToHome();
         let servers = this.network.getServers();
-        for (let serverName in servers) {
+        for (let server of servers) {
             // Ignore home
-            if (serverName == "home")
+            if (server.name == "home")
                 continue;
             // Ignore purchased servers
-            if (this.ns.getServer(serverName).purchasedByPlayer)
+            if (this.ns.getServer(server.name).purchasedByPlayer)
                 continue;
             // Ignore w0r1d d43m0n to prevent forced BitNode change
-            if (serverName == "w0r1d_d43m0n")
+            if (server.name == "w0r1d_d43m0n")
                 continue;
             // Ignore servers without root access
-            if (!this.ns.hasRootAccess(serverName))
+            if (!this.ns.hasRootAccess(server.name))
                 continue;
             // Ignore servers with backdoor installed
-            if (this.ns.getServer(serverName).backdoorInstalled)
+            if (this.ns.getServer(server.name).backdoorInstalled)
                 continue;
             // Ignore servers with high required hacking level
-            if (this.ns.getHackingLevel() < this.ns.getServerRequiredHackingLevel(serverName))
+            if (this.ns.getHackingLevel() < this.ns.getServerRequiredHackingLevel(server.name))
                 continue;
-            let path = servers[serverName].path;
+            let path = server.path;
             this.connect(path);
-            this.ns.tprint("Installing backdoor on " + serverName);
+            this.ns.tprint("Installing backdoor on " + server.name);
             await this.ns.singularity.installBackdoor();
         }
         this.connectToHome();

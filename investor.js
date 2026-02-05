@@ -14,6 +14,12 @@ const BROKERAGE_PRICE = 100000 * 2;
 const TICK_TIME = 6000;
 const TOAST_DURATION = 5000;
 
+const FLAGS = [
+    ["start", false],
+    ["position", false],
+    ["stocks", false]
+];
+
 class Investor {
     constructor(ns) {
         this.ns = ns;
@@ -223,11 +229,7 @@ export async function main(ns) {
         return;
     }
 
-    let cmd = ns.flags([
-        ["start", false],
-        ["position", false],
-        ["stocks", false]
-    ]);
+    let cmd = ns.flags(FLAGS);
 
     if (cmd.start) {
         await investor.start();
@@ -238,4 +240,8 @@ export async function main(ns) {
     if (cmd.stocks) {
         investor.printStocksTable();
     }
+}
+
+export function autocomplete() {
+    return FLAGS.map(x => "--" + x[0]);
 }

@@ -1,8 +1,8 @@
 // File: autocrack.js
 
 import { Figlet } from "vendor/figlet";
-import { Hacking } from "./lib/hacking";
 import { Utils } from "lib/utils";
+import { Autocrack } from "core/autocrack";
 
 
 // Default delay in seconds to run again
@@ -23,18 +23,12 @@ export async function main(ns) {
     ]);
     let loop = cmd.loop;
 
-    // Define default print method
-    let print = ns.tprint;
-    if (loop) {
-        print = ns.print;
-    }
-
-    let hacking = new Hacking(ns, print);
+    let autoCrack = new Autocrack(ns);
 
     // Starting Autocrack
     while (true) {
-        print("Auto cracking servers...")
-        hacking.autoCrack();
+        ns.print("Auto cracking servers...")
+        autoCrack.start();
 
         if (!loop) {
             break;
