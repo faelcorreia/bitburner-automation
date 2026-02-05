@@ -204,7 +204,6 @@ class Investor {
 export async function main(ns) {
     ns.tprint(UI.generateBanner(ns, "INVESTOR"));
     let investor = new Investor(ns);
-    investor.printBanner();
 
     if (!ns.stock.hasWSEAccount()) {
         ns.tprint("You don't have a WSE Account");
