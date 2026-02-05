@@ -3,14 +3,12 @@
 import { PurchasedServers } from "core/purchasedServers";
 import { Hacknet } from "core/hacknet";
 import { Utils } from "lib/utils";
-import { Figlet } from "vendor/figlet";
+import { UI } from "lib/ui";
 
 const BUDGET_PERCENTAGE = 1;
 
 // Default delay in minutes to run again
 const LOOP_DELAY = 5;
-
-const BANNER = "\n" + Figlet.write("SPENDER", "ansishadow");
 
 const FLAGS = [
     ['loop', false],
@@ -20,13 +18,12 @@ const FLAGS = [
 
 /** @param {NS} ns */
 export async function main(ns) {
-    ns.tprint(BANNER);
+    ns.tprint(UI.generateBanner(ns, "SPENDER"));
 
     let utils = new Utils(ns);
 
     utils.killOthers();
 
-    ns.tprint("Using " + ns.formatRam(utils.getCurrentScriptRAMUsage()) + " of RAM");
 
     // Argument flags
     let cmd = ns.flags(FLAGS);

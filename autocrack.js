@@ -1,6 +1,6 @@
 // File: autocrack.js
 
-import { Figlet } from "vendor/figlet";
+import { UI } from "lib/ui";
 import { Utils } from "lib/utils";
 import { Autocrack } from "core/autocrack";
 
@@ -8,15 +8,12 @@ import { Autocrack } from "core/autocrack";
 // Default delay in seconds to run again
 const LOOP_DELAY = 10;
 
-const BANNER = "\n" + Figlet.write("AUTOCRACK", "ansishadow");
-
 /** @param {NS} ns */
 export async function main(ns) {
-    ns.tprint(BANNER);
+    ns.tprint(UI.generateBanner(ns, "AUTOCRACK"));
     let utils = new Utils(ns);
     utils.killOthers();
-    ns.tprint("Using " + ns.formatRam(utils.getCurrentScriptRAMUsage()) + " of RAM");
-
+    
     // Argument flags
     let cmd = ns.flags([
         ['loop', false]

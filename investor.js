@@ -2,7 +2,6 @@
 
 import { UI } from "lib/ui";
 import { Utils } from "lib/utils";
-import { Figlet } from "vendor/figlet";
 
 const BROKERAGE_RATE = 0.01;
 const FORECAST_LONG_BUY_THRESHOLD = 0.6;
@@ -24,7 +23,6 @@ class Investor {
     constructor(ns) {
         this.ns = ns;
         this.utils = new Utils(ns);
-        this.BANNER = "\n" + Figlet.write(Investor.name.toUpperCase(), "ansishadow");
     }
 
     async start() {
@@ -200,15 +198,11 @@ class Investor {
         let markdown = UI.generateMarkdownTable(tableData);
         this.ns.tprint("\n" + markdown);
     }
-
-    printBanner() {
-        this.ns.tprint(this.BANNER);
-        this.ns.tprint("Using " + this.ns.formatRam(this.utils.getCurrentScriptRAMUsage()) + " of RAM");
-    }
 }
 
 /** @param {NS} ns */
 export async function main(ns) {
+    ns.tprint(UI.generateBanner(ns, "INVESTOR"));
     let investor = new Investor(ns);
     investor.printBanner();
 
