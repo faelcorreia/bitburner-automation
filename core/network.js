@@ -1,3 +1,4 @@
+import { PriorityQueue } from "lib/priorityQueue";
 import { Script } from "models/script";
 import { Server } from "models/server";
 import { Target } from "models/target";
@@ -19,8 +20,8 @@ export class Network {
         this.serversSharingRam = {};
         /** @type {Target[]} */
         this.targets = [];
-        /** @type {Target[]} */
-        this.targetsQueue = [];
+        /** @type {PriorityQueue} */
+        this.targetsQueue = new PriorityQueue();
         /** @type {object} */
         this.reservedRAM = {};
         /** @type {object} */
@@ -47,7 +48,7 @@ export class Network {
      * @returns {number} size of the queue
      */
     getQueueSize() {
-        return this.targetsQueue.length;
+        return this.targetsQueue.getSize();
     }
 
     /**
@@ -400,7 +401,9 @@ export class Network {
      * @param {Target} target target
      */
     addTargetToQueue(target) {
-        this.targetsQueue.push(target);
+        // Enqueue with priority based on efficiency
+        // Invert efficiency to have higher efficiency with higher priority (lower number)
+        this.targetsQueue.enqueue(target, 1 / target.getEfficiency());
     }
 
     /**
@@ -408,10 +411,7 @@ export class Network {
      * @returns {Target} first target on queue
      */
     getTargetFromQueue() {
-        if (this.targetsQueue.length == 0) {
-            return null;
-        }
-        return this.targetsQueue.shift();
+        return this.targetsQueue.dequeue();
     }
 
     /**

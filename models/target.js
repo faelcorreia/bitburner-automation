@@ -12,11 +12,7 @@ export class Target extends Server {
         this.params = null;
     }
 
-    getStableCycleTime() {
-        return this.ns.getWeakenTime(this.name);
-    }
-
     getEfficiency() {
-        return (this.ns.hackAnalyze(this.name) * this.ns.getServerMaxMoney(this.name)) / this.getStableCycleTime();
+        return (this.ns.hackAnalyze(this.name) * this.ns.getServerMaxMoney(this.name)) / this.ns.getWeakenTime(this.name);
     }
 }
