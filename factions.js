@@ -7,7 +7,7 @@ export async function main(ns) {
     ns.tprint(UI.generateBanner(ns, "FACTIONS"));
     let singularityFactions = new SingularityFactions(ns);
     let utils = new Utils(ns);
-    const header = ["FACTION", "STATUS", "REP", "FAVOR", "DONATE (REP)", "NEXT AUG (REP)", "COMPANY REP NEEDED", "OWNED AUGS", "OWNED EX. AUGS"];
+    const header = ["FACTION", "STATUS", "REP", "FAVOR", "DONATE (REP)", "NEXT AUG (REP)", "COMPANY REP", "OWNED AUGS", "OWNED EX. AUGS"];
     let tableData = [header];
     let factions = singularityFactions.getFactions();
     let allAugs = singularityFactions.getAllAugmentations();
@@ -22,11 +22,14 @@ export async function main(ns) {
         let percentExclusive = totalExclusive > 0 ? ns.formatPercent(totalOwnedExclusive / totalExclusive) : "N/A";
 
         let nextAugRepNeeded = UI.styleText("ALL OWNED", { color: "green", bold: true });
+        let nextAugRepNeededValue = Number.POSITIVE_INFINITY;
         if (lowestNotOwnedAugByRep) {
             if (lowestNotOwnedAugByRep.rep < faction.rep) {
                 nextAugRepNeeded = UI.styleText("AVAILABLE", { color: "yellow", bold: true });
+                nextAugRepNeededValue = 0;
             } else {
                 nextAugRepNeeded = "+" + ns.formatNumber(lowestNotOwnedAugByRep.rep - faction.rep);
+                nextAugRepNeededValue = lowestNotOwnedAugByRep.rep - faction.rep;
             }
         }
         let repToDonate = "N/A";
@@ -34,7 +37,7 @@ export async function main(ns) {
             if (faction.favor < 150) {
                 repToDonate = ns.formulas.reputation.calculateFavorToRep(150 - faction.favor) - faction.rep;
                 if (repToDonate < 0) {
-                    repToDonate = UI.styleText("AVAILABLE", { color: "yellow", bold: true });
+                    repToDonate = UI.styleText("RESET", { color: "yellow", bold: true });
                 } else {
                     repToDonate = "+" + ns.formatNumber(repToDonate);
                 }
@@ -61,7 +64,7 @@ export async function main(ns) {
         }
 
         tableData.push([
-            UI.styleText(faction.name, { bold: true }),
+            UI.styleText(faction.name, { color: "cyan", bold: true }),
             status,
             ns.formatNumber(faction.rep),
             ns.formatNumber(faction.favor),
@@ -69,12 +72,13 @@ export async function main(ns) {
             nextAugRepNeeded,
             companyRepNeeded,
             percentTotal,
-            percentExclusive
+            percentExclusive,
+            nextAugRepNeededValue
         ]);
     }
     ns.tprint(ns.formulas.reputation.calculateFavorToRep(150))
-    tableData = utils.sortTableByColumn(tableData, 0, true);
-    tableData = utils.sortTableByColumn(tableData, 6, true);
+    tableData = utils.sortTableByColumn(tableData, header.indexOf("FACTION"), true);
     tableData = utils.sortTableByColumn(tableData, tableData[1].length - 1, false);
+    tableData = utils.sortTableByColumn(tableData, header.indexOf("STATUS"), true);
     ns.tprint("\n" + UI.generateTableView(tableData));
 }
