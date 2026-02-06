@@ -15,8 +15,8 @@ export class Network {
         this.ns = ns;
         /** @type {Server[]} */
         this.servers = [];
-        /** @type {Set<Server>} */
-        this.serversSharingRam = new Set();
+        /** @type {object} */
+        this.serversSharingRam = {};
         /** @type {Target[]} */
         this.targets = [];
         /** @type {Target[]} */
@@ -25,8 +25,7 @@ export class Network {
         this.reservedRAM = {};
         /** @type {object} */
         this.temporaryReservedRAM = {};
-        /** @type {number} */
-        this.freeNetworkRAM = 0;
+        /** @type {object} */
         this.scripts = {
             // Scripts for HWGW strategy
             hwgwHack: new Script(this.ns, "core/workers/hwgwHack.js"),
@@ -37,6 +36,7 @@ export class Network {
             // Script for share strategy
             shareRam: new Script(this.ns, "core/workers/shareRam.js")
         };
+
         if (resetNetwork) {
             this.#resetNetwork(refreshScripts);
         }
@@ -171,7 +171,6 @@ export class Network {
                 if (refreshScripts)
                     this.#copyScripts(server);
 
-                this.freeNetworkRAM += server.getFreeRAM();
                 if (!this.#isAKnownServer(server)) {
                     this.servers.push(server);
                 }
@@ -195,6 +194,7 @@ export class Network {
 
         this.#scheduleShortCycleTargets();
         this.#scheduleLongCycleTargets();
+        this.#shareIdleRam();
     }
 
     /**
@@ -221,7 +221,7 @@ export class Network {
      * @returns {boolean}
      */
     #isServerSharingRAM(server) {
-        return this.serversSharingRam.has(server);
+        return server.name in this.serversSharingRam;
     }
 
     /**
@@ -270,6 +270,10 @@ export class Network {
         if (server.name in this.temporaryReservedRAM) {
             freeRAM -= this.temporaryReservedRAM[server.name];
         }
+        // Ignores RAM being shared
+        if (server.name in this.serversSharingRam) {
+            freeRAM += this.serversSharingRam[server.name] * this.scripts.shareRam.ram;
+        }
         return Math.max(freeRAM, 0);
     }
 
@@ -280,6 +284,7 @@ export class Network {
      * @returns {object} allocation of threads in each server, null if not RAM available
      */
     #allocate(target, servers) {
+        // Calculate free RAM on this subset of servers
         let freeNetworkRAM = 0;
         for (let server of servers) {
             freeNetworkRAM += this.#getFreeRam(server);
@@ -365,13 +370,12 @@ export class Network {
     /**
      * Share RAM if server is not running anything
      */
-    shareIdleRam() {
-        for (let i = 0; i < this.servers.length; i++) {
-            let serverName = this.servers[i];
-            if (this.ns.getServerUsedRam(serverName) == 0) {
-                let threads = Math.floor(this.ns.getServerMaxRam(serverName) / this.scripts.shareRam.ram);
+    #shareIdleRam() {
+        for (let server of this.servers) {
+            if (this.ns.getServerUsedRam(server.name) == 0) {
+                let threads = Math.floor(this.ns.getServerMaxRam(server.name) / this.scripts.shareRam.ram);
                 if (threads > 0) {
-                    this.#shareServerRam(serverName, threads);
+                    this.#shareServerRam(server, threads);
                 }
             }
         }
@@ -405,7 +409,7 @@ export class Network {
     #shareServerRam(server, threads) {
         if (!this.#isServerSharingRAM(server)) {
             this.ns.exec(this.scripts.shareRam.path, server.name, threads);
-            this.serversSharingRam.add(server);
+            this.serversSharingRam[server.name] = threads;
             return true;
         }
         return false;
@@ -419,7 +423,7 @@ export class Network {
     #unshareServerRam(server) {
         if (this.#isServerSharingRAM(server)) {
             this.ns.scriptKill(this.scripts.shareRam.path, server.name);
-            this.serversSharingRam.delete(server);
+            delete this.serversSharingRam[server.name];
             return true;
         }
         return false;
