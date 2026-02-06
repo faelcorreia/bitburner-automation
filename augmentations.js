@@ -1,3 +1,4 @@
+import { SingularityFactions } from "core/singularity/factions";
 import { UI } from "lib/ui";
 import { Utils } from "lib/utils";
 /**
@@ -56,22 +57,21 @@ export async function main(ns) {
             ns.exit();
         }
     }
+    let singularityFactions = new SingularityFactions(ns);
     const header = ["AUG", "STATUS", "FACTIONS", "REP", "PRICE", ...argStats.map(s => s.toUpperCase())];
     let tableData = [header];
     let augsObj = {};
 
-    let factions = Object.keys(ns.enums.FactionName).sort();
-    for (let factionName of factions) {
-        factionName = ns.enums.FactionName[factionName];
-        let augs = ns.singularity.getAugmentationsFromFaction(factionName);
+    let factions = singularityFactions.getFactions();
+    for (let faction of factions) {
+        let augs = singularityFactions.getAugmentations(faction.name);
         for (let aug of augs) {
-            if (aug === "NeuroFlux Governor") {
+            if (aug.name === "NeuroFlux Governor") {
                 continue;
             }
-            let stats = ns.singularity.getAugmentationStats(aug);
             let equalsToOne = 0;
             for (let argStat of argStats) {
-                if (stats[argStat] == 1) {
+                if (aug.stats[argStat] == 1) {
                     equalsToOne++;
                 }
             }
@@ -80,21 +80,21 @@ export async function main(ns) {
             }
             for (let argStat of argStats) {
                 if (augsObj[aug]) {
-                    if (!augsObj[aug].factions.includes(factionName)) {
-                        augsObj[aug].factions.push(factionName);
+                    if (!augsObj[aug].factions.includes(faction.name)) {
+                        augsObj[aug].factions.push(faction.name);
                     }
                     if (!(augsObj[aug].stats.length == argStats.length)) {
-                        augsObj[aug].stats.push(stats[argStat]);
+                        augsObj[aug].stats.push(aug.stats[argStat]);
                     }
                     continue;
                 }
-                let augStatus = ns.singularity.getOwnedAugmentations().includes(aug) ? UI.styleText("OWNED", { color: "green", bold: true }) : UI.styleText("NOT OWNED", { color: "red", bold: true });
-                augsObj[aug] = {
+                let augStatus = aug.owned ? UI.styleText("OWNED", { color: "green", bold: true }) : UI.styleText("NOT OWNED", { color: "red", bold: true });
+                augsObj[aug.name] = {
                     status: augStatus,
-                    rep: ns.singularity.getAugmentationRepReq(aug),
-                    price: ns.singularity.getAugmentationPrice(aug),
-                    factions: [factionName],
-                    stats: [stats[argStat]],
+                    rep: aug.rep,
+                    price: aug.price,
+                    factions: [faction.name],
+                    stats: [aug.stats[argStat]],
                 };
             }
         }

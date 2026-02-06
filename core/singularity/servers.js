@@ -27,6 +27,7 @@ export class SingularityServers {
     async backdoorServers() {
         this.connectToHome();
         let servers = this.network.getServers();
+        let serversToBackdoor = [];
         for (let server of servers) {
             // Ignore home
             if (server.name == "home")
@@ -46,6 +47,10 @@ export class SingularityServers {
             // Ignore servers with high required hacking level
             if (this.ns.getHackingLevel() < this.ns.getServerRequiredHackingLevel(server.name))
                 continue;
+            serversToBackdoor.push(server);
+        }
+        serversToBackdoor.sort((a, b) => this.ns.getServerRequiredHackingLevel(a.name) - this.ns.getServerRequiredHackingLevel(b.name));
+        for (let server of serversToBackdoor) {
             let path = server.path;
             this.connect(path);
             this.ns.tprint("Installing backdoor on " + server.name);
