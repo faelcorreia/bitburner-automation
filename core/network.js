@@ -154,9 +154,10 @@ export class Network {
         }
 
         // Sort servers to prioritization
-        this.sortServers();
-
+        this.#sortServers();
+        // Schedule targets on the queue
         this.#scheduleTargets();
+        // Share idle RAM
         this.#shareIdleRam();
     }
 
@@ -370,7 +371,7 @@ export class Network {
     /**
      * Sorts servers by cpu core descending than by free RAM ascending
      */
-    sortServers() {
+    #sortServers() {
         this.servers.sort((a, b) => {
             return a.getFreeRAM() - b.getFreeRAM();
         });
