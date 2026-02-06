@@ -14,7 +14,7 @@ export class Self {
         let queueSize = this.network.getQueueSize();
         let totalEfficiency = 0;
         for (let i = 0; i < queueSize; i++) {
-            let target = this.network.getTargetFromQueue();
+            let target = this.network.dequeueTarget();
             totalEfficiency += target.getEfficiency();
             targets.push(target);
         }

@@ -73,9 +73,9 @@ export class HWGW {
                 this.network.deployScript(script, server, target, threads, ...args);
             }
             this.ns.print(target.name + " started " + target.params.mode + " mode");
-            this.network.attackStarted(target);
             this.ns.print("Attack on " + target.name + " started");
             attackStarted = true;
+            this.network.resetNetwork();
         }
         this.network.resetReservedRAM();
         return attackStarted;
@@ -91,10 +91,10 @@ export class HWGW {
         // Iterate over queue (all targets in this moment)
         let queueSize = this.network.getQueueSize();
         for (let i = 0; i < queueSize; i++) {
-            let target = this.network.getTargetFromQueue();
+            let target = this.network.dequeueTarget();
             if (!this.attemptAttackTarget(target)) {
                 this.ns.print("Not enough RAM for " + target.name);
-                this.network.addTargetToQueue(target);
+                this.network.enqueueTarget(target);
             }
         }
         while (true) {
@@ -109,19 +109,19 @@ export class HWGW {
             if (target.params.lastPhaseCount === target.params.lastPhaseSize) {
                 // Wait a little bit
                 await this.ns.sleep(BATCH_INTERVAL);
-                this.network.attackStopped(target);
+                this.network.resetNetwork();
                 this.ns.print("Attack on " + target.name + " stopped");
                 // Deploy again
                 if (!this.attemptAttackTarget(target)) {
                     this.ns.print("Not enough RAM for " + target.name);
-                    this.network.addTargetToQueue(target);
+                    this.network.enqueueTarget(target);
                 }
 
                 // Try to schedule a queued target
-                let queuedTarget = this.network.getTargetFromQueue();
+                let queuedTarget = this.network.dequeueTarget();
                 if (queuedTarget && !this.attemptAttackTarget(queuedTarget)) {
                     this.ns.print("Not enough RAM for " + queuedTarget.name);
-                    this.network.addTargetToQueue(queuedTarget);
+                    this.network.enqueueTarget(queuedTarget);
                 }
             }
         }

@@ -3,10 +3,6 @@ import { Script } from "models/script";
 import { Server } from "models/server";
 import { Target } from "models/target";
 
-// Workaround to prevent queueing large targets
-// Resolution for this is a better threads generation based on allocation
-const MAXIMUM_STABLE_CYCLE_TIME = 5 * 60 * 1000;
-
 export class Network {
     /**
      * @param {NS} ns
@@ -41,7 +37,7 @@ export class Network {
         };
 
         if (resetNetwork) {
-            this.#resetNetwork(refreshScripts);
+            this.resetNetwork(refreshScripts);
         }
     }
 
@@ -54,12 +50,12 @@ export class Network {
     }
 
     /**
-     * Schedule all targets with short cycle time
+     * Enqueue all targets
      */
-    #scheduleTargets() {
+    #enqueueTargets() {
         for (let target of this.targets) {
             if (!target.processed) {
-                this.addTargetToQueue(target);
+                this.enqueueTarget(target);
                 target.processed = true;
             }
         }
@@ -122,7 +118,7 @@ export class Network {
      * Refresh all the network
      * @param {boolean} [refreshScripts=false] if workers scripts should be killed and recopied
      */
-    #resetNetwork(refreshScripts = false) {
+    resetNetwork(refreshScripts = false) {
         let servers = this.getServers()
         this.freeNetworkRAM = 0;
 
@@ -130,8 +126,10 @@ export class Network {
             if (refreshScripts)
                 this.#killScripts(server);
 
-            // Determine which servers are rooted and have RAM
-            if (this.ns.hasRootAccess(server.name) && this.ns.getServerMaxRam(server.name) > 0) {
+            // Determine which servers can run scripts
+            if (this.ns.hasRootAccess(server.name) &&
+                this.ns.getServerMaxRam(server.name) > 0) {
+
                 if (refreshScripts)
                     this.#copyScripts(server);
 
@@ -156,7 +154,7 @@ export class Network {
         // Sort servers to prioritization
         this.#sortServers();
         // Schedule targets on the queue
-        this.#scheduleTargets();
+        this.#enqueueTargets();
         // Share idle RAM
         this.#shareIdleRam();
     }
@@ -410,7 +408,7 @@ export class Network {
      * Add target to queue
      * @param {Target} target target
      */
-    addTargetToQueue(target) {
+    enqueueTarget(target) {
         // Enqueue with priority based on efficiency
         // Invert efficiency to have higher efficiency with higher priority (lower number)
         this.targetsQueue.enqueue(target, 1 / target.getEfficiency());
@@ -420,24 +418,8 @@ export class Network {
      * Get target from the queue
      * @returns {Target} first target on queue
      */
-    getTargetFromQueue() {
+    dequeueTarget() {
         return this.targetsQueue.dequeue();
-    }
-
-    /**
-    * Warn network that target is being attacked
-    */
-    attackStarted() {
-        this.#resetNetwork();
-    }
-
-    /**
-     * Warn network that attack stopped on target
-     * @param {Target} target
-     * @returns {boolean} false if target was not being attacked, true otherwise
-     */
-    attackStopped(target) {
-        this.#resetNetwork();
     }
 
     /**
