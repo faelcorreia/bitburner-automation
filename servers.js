@@ -8,8 +8,7 @@ const HEADER = ["SERVER", "ROOTED", "HACKABLE", "HACKING", "THREADS", "MONEY %",
 const LOOP_DELAY = 1000;
 const FLAGS = [
     ["type", "target"],
-    ["loop", false],
-    ["sort", -1]
+    ["loop", false]
 ];
 
 /** @param {NS} ns  */
@@ -47,7 +46,6 @@ export async function main(ns) {
     let cmd = ns.flags(FLAGS);
     let type = cmd.type;
     let loop = cmd.loop;
-    let sort = cmd.sort;
     while (true) {
         ns.tprint(UI.generateBanner(ns, "SERVERS"));
         let tableData = [HEADER];
@@ -140,8 +138,7 @@ export async function main(ns) {
             }
         }
         if (tableData.length > 1) {
-            let sortIndex = sort > -1 ? sort : tableData[1].length - 1;
-            tableData = utils.sortTableByColumn(tableData, sortIndex, false); // Sort by MONEY MAX ascending
+            tableData = utils.sortTableByColumn(tableData, tableData[1].length - 1, (a, b) => b - a); // Sort by MAX MONEY descending
             let tableView = UI.generateTableView(tableData);
             ns.tprint("\n" + tableView);
         }

@@ -112,7 +112,7 @@ export async function main(ns) {
         tableData.push(row);
     }
 
-    tableData = utils.sortTableByColumn(tableData, tableData[1].length - 1, true);
+    tableData = utils.sortTableByColumn(tableData, tableData[1].length - 1, (a, b) => a - b);
     ns.tprint("\n" + UI.generateTableView(tableData));
 }
 
