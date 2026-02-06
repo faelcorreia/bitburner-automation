@@ -1,7 +1,26 @@
 import { Network } from "core/network";
-import { Target, BATCH_INTERVAL } from "models/target";
+import { Target } from "models/target";
 
 const LOOP_INTERVAL = 200;
+// Default interval to use between phases
+const BATCH_INTERVAL = 200;
+// Modes based on actual security and money
+const MODES = Object.freeze({
+    SECURITY: "security",
+    MONEY: "money",
+    STABLE: "stable"
+});
+// Phases used in HWGW batch strategy
+const PHASES = Object.freeze({
+    WEAKEN_HACK: "weakenHack",
+    WEAKEN_GROW: "weakenGrow",
+    HACK: "hack",
+    GROW: "grow"
+});
+// Start hack fraction to use
+const START_HACK_FRACTION = 0.90;
+// Decrease step of hack fraction to fit network
+const HACK_FRACTION_STEP = 0.01;
 
 const LOG_DISABLED_METHODS = [
     "exec",
@@ -39,14 +58,14 @@ export class HWGW {
      */
     attemptAttackTarget(target) {
         this.network.resetReservedRAM();
-        let allocation = this.network.allocate(target);
+        let allocation = this.network.allocate(target, this.calculateParams.bind(this));
         let attackStarted = false;
         if (allocation) {
             for (let attack of allocation) {
-                let script = attack.script;
                 let server = attack.server;
-                let threads = attack.threads;
                 let phase = attack.phase;
+                let script = target.params.phases[phase].script;
+                let threads = attack.threads;
                 let args = ["--target", target.name, "--delay", target.params.phases[phase].delay, "--phase", phase, "--port", DEFAULT_PORT];
                 target.params.lastPhaseSize += target.params.lastPhase === phase ? 1 : 0;
 
@@ -64,6 +83,7 @@ export class HWGW {
 
     /**
     * Create loop to deploy continuously
+    * @return {Promise<void>}
     */
     async deploy() {
         // Clean all data from the default port
@@ -105,5 +125,157 @@ export class HWGW {
                 }
             }
         }
+    }
+
+    /** Calculate how many threads for the strategy
+     * @param {Target} target target to attack
+     * @param {number} freeNetworkRAM available RAM in the network
+     * @returns {object|null} calculated params or null if not enough RAM
+     */
+    calculateParams(target, freeNetworkRAM) {
+        let hackTime = this.ns.getHackTime(target.name);
+        let weakenTime = this.ns.getWeakenTime(target.name);
+        let growTime = this.ns.getGrowTime(target.name);
+        let weakenHackDelay = -1;
+        let hackDelay = -1;
+        let growDelay = -1;
+        let weakenGrowDelay = -1;
+        let mode = null;
+        let lastPhase = null;
+        let securityLevel = this.ns.getServerSecurityLevel(target.name);
+        let minSecurityLevel = this.ns.getServerMinSecurityLevel(target.name);
+        let moneyAvailable = this.ns.getServerMoneyAvailable(target.name);
+        let maxMoney = this.ns.getServerMaxMoney(target.name);
+        let hackThreads = 0;
+        let weakenHackThreads = 0;
+        let growThreads = 0;
+        let weakenGrowThreads = 0;
+
+        // Check if prioritize security decrease, money increase or straight up hacking
+        if (securityLevel > minSecurityLevel) {
+            weakenHackDelay = 0;
+            mode = MODES.SECURITY;
+            lastPhase = PHASES.WEAKEN_HACK;
+        } else if (moneyAvailable < maxMoney) {
+            weakenGrowDelay = 0;
+            growDelay = (weakenTime - growTime) - BATCH_INTERVAL;
+            mode = MODES.MONEY;
+            lastPhase = PHASES.WEAKEN_GROW;
+        } else {
+            weakenHackDelay = 0;
+            hackDelay = (weakenTime - hackTime) - BATCH_INTERVAL;
+            growDelay = (weakenTime - growTime) + BATCH_INTERVAL;
+            weakenGrowDelay = ((growDelay + growTime) - weakenTime) + BATCH_INTERVAL;
+            mode = MODES.STABLE;
+            lastPhase = PHASES.WEAKEN_GROW;
+        }
+
+        // Security mode: all threads to weaken
+        if (mode === MODES.SECURITY) {
+            let maximumThreads = Math.floor(freeNetworkRAM / this.network.scripts.hwgwWeaken.ram);
+            // Not enough threads for strategy
+            if (maximumThreads <= 0) {
+                return null;
+            }
+            // Needed threads for maximum security decrease
+            let neededThreads = Math.ceil((securityLevel - minSecurityLevel) / this.ns.weakenAnalyze(1));
+            weakenHackThreads = neededThreads;
+            if (maximumThreads < neededThreads) {
+                weakenHackThreads = maximumThreads;
+            }
+        }
+
+        // Money mode: most threads to grow, with security fixed with weaken
+        else if (mode === MODES.MONEY) {
+            let ratioGrowWeaken = this.ns.weakenAnalyze(1) / this.ns.growthAnalyzeSecurity(1);
+            let growPerBlock = Math.floor(ratioGrowWeaken);
+            let cycleRam = (this.network.scripts.hwgwGrow.ram * growPerBlock) + this.network.scripts.hwgwWeaken.ram;
+            let maximumBlocks = Math.floor(freeNetworkRAM / cycleRam);
+            // Not enough blocks for strategy
+            if (maximumBlocks <= 0) {
+                return null;
+            }
+            let multiplier = maxMoney / (moneyAvailable === 0 ? 1 : moneyAvailable);
+            let neededGrowThreads = Math.ceil(this.ns.growthAnalyze(target.name, multiplier));
+            // Needed blocks for maximum money increase
+            let neededBlocks = Math.ceil(neededGrowThreads / growPerBlock)
+
+            growThreads = neededGrowThreads;
+            weakenGrowThreads = neededBlocks;
+            let totalRam =
+                growThreads * this.network.scripts.hwgwGrow.ram +
+                weakenGrowThreads * this.network.scripts.hwgwWeaken.ram;
+            if (totalRam > freeNetworkRAM) {
+                growThreads = maximumBlocks * growPerBlock;
+                weakenGrowThreads = maximumBlocks;
+            }
+        }
+
+        // Stable mode: balance to keep security and money stable while hacking
+        else {
+            let found = false;
+            let totalRam = 0;
+            let hackFraction = START_HACK_FRACTION;
+            // Try to get all the money or the smallest quantity possible
+            while (hackFraction > 0) {
+                let tmpHackThreads = Math.max(1, Math.floor(hackFraction / this.ns.hackAnalyze(target.name)));
+                let growFactor = 1 / (1 - (tmpHackThreads * this.ns.hackAnalyze(target.name)));
+                let tmpWeakenHackThreads = Math.ceil(this.ns.hackAnalyzeSecurity(tmpHackThreads) / this.ns.weakenAnalyze(1));
+                let rawGrowThreads = this.ns.growthAnalyze(target.name, growFactor);
+                // Workaround to prevent undergrown
+                let tmpGrowThreads = Math.ceil(rawGrowThreads * 1.05);
+                let tmpWeakenGrowThreads = Math.ceil(this.ns.growthAnalyzeSecurity(tmpGrowThreads) / this.ns.weakenAnalyze(1));
+
+                totalRam =
+                    tmpHackThreads * this.network.scripts.hwgwHack.ram +
+                    tmpGrowThreads * this.network.scripts.hwgwGrow.ram +
+                    tmpWeakenHackThreads * this.network.scripts.hwgwWeaken.ram +
+                    tmpWeakenGrowThreads * this.network.scripts.hwgwWeaken.ram;
+
+                if (totalRam < freeNetworkRAM) {
+                    hackThreads = tmpHackThreads;
+                    weakenHackThreads = tmpWeakenHackThreads
+                    growThreads = tmpGrowThreads;
+                    weakenGrowThreads = tmpWeakenGrowThreads;
+                    found = true;
+                    break;
+                }
+                hackFraction -= HACK_FRACTION_STEP;
+            }
+            if (!found) {
+                return null;
+            }
+        }
+
+        // Keep important params for batches strategy
+        let params = {
+            phases: {
+                weakenHack: {
+                    delay: weakenHackDelay,
+                    threads: weakenHackThreads,
+                    script: this.network.scripts.hwgwWeaken
+                },
+                hack: {
+                    delay: hackDelay,
+                    threads: hackThreads,
+                    script: this.network.scripts.hwgwHack
+                },
+                grow: {
+                    delay: growDelay,
+                    threads: growThreads,
+                    script: this.network.scripts.hwgwGrow
+                },
+                weakenGrow: {
+                    delay: weakenGrowDelay,
+                    threads: weakenGrowThreads,
+                    script: this.network.scripts.hwgwWeaken
+                }
+            },
+            lastPhase: lastPhase,
+            lastPhaseSize: 0,
+            lastPhaseCount: 0,
+            mode: mode
+        }
+        return params;
     }
 }

@@ -51,54 +51,15 @@ export class Network {
     }
 
     /**
-     * Returns true if all targets with stableCycleTime < MAXIMUM_STABLE_CYCLE_TIME
-     * are currently being attacked.
-     * @returns {boolean}
-     */
-    #allShortCycleBeingAttacked() {
-        for (let target of this.targets) {
-            if (target.getStableCycleTime() < MAXIMUM_STABLE_CYCLE_TIME) {
-                if (!target.processed) {
-                    return false;
-                }
-            }
-        }
-        return true;
-    }
-
-    /**
      * Schedule all targets with short cycle time
      */
-    #scheduleShortCycleTargets() {
-        this.resetReservedRAM();
+    #scheduleTargets() {
         for (let target of this.targets) {
-            if (!target.processed && target.getStableCycleTime() < MAXIMUM_STABLE_CYCLE_TIME) {
-                // Check if there is enough RAM for target
-                if (this.allocate(target)) {
-                    this.addTargetToQueue(target);
-                    target.processed = true;
-                }
+            if (!target.processed) {
+                this.addTargetToQueue(target);
+                target.processed = true;
             }
         }
-        this.resetReservedRAM();
-    }
-    /**
-     * If all short cycle targets are currently being attacked, queue remaining targets
-     */
-    #scheduleLongCycleTargets() {
-        this.resetReservedRAM();
-        if (this.#allShortCycleBeingAttacked()) {
-            for (let target of this.targets) {
-                if (!target.processed && target.getStableCycleTime() >= MAXIMUM_STABLE_CYCLE_TIME) {
-                    // Check if there is enough RAM for target
-                    if (this.allocate(target)) {
-                        this.addTargetToQueue(target);
-                        target.processed = true;
-                    }
-                }
-            }
-        }
-        this.resetReservedRAM();
     }
 
     /** 
@@ -182,7 +143,7 @@ export class Network {
                 this.ns.getServerRequiredHackingLevel(server.name) <= this.ns.getHackingLevel()) {
 
                 if (!this.#isAKnownTarget(server)) {
-                    let target = new Target(server, this.scripts);
+                    let target = new Target(server);
                     this.targets.push(target);
                 }
             }
@@ -192,8 +153,7 @@ export class Network {
         this.sortServers();
         this.sortTargets();
 
-        this.#scheduleShortCycleTargets();
-        this.#scheduleLongCycleTargets();
+        this.#scheduleTargets();
         this.#shareIdleRam();
     }
 
@@ -281,30 +241,36 @@ export class Network {
      * Allocate on a subset of servers
      * @param {Target} target target to allocate on servers
      * @param {Server[]} servers subset of servers
+     * @param {object} [paramsCalculationFunction=null] function to calculate target params
      * @returns {object} allocation of threads in each server, null if not RAM available
      */
-    #allocate(target, servers) {
+    #allocate(target, servers, paramsCalculationFunction = null) {
         // Calculate free RAM on this subset of servers
         let freeNetworkRAM = 0;
         for (let server of servers) {
             freeNetworkRAM += this.#getFreeRam(server);
         }
-        if (!target.calculateParams(freeNetworkRAM)) {
+        if (!paramsCalculationFunction) {
             return null;
         }
+        let params = paramsCalculationFunction(target, freeNetworkRAM);
+        if (!params) {
+            return null;
+        }
+        target.params = params;
         let allocation = [];
         let notScheduledThreads = 0;
         // Sort phases by RAM, descending
-        let phases = Object.keys(target.params.phases).sort((a, b) => target.params.phases[b].script.ram - target.params.phases[a].script.ram);
+        let phases = Object.keys(params.phases).sort((a, b) => params.phases[b].script.ram - params.phases[a].script.ram);
         for (let phase of phases) {
-            let phaseThreads = target.params.phases[phase].threads;
+            let phaseThreads = params.phases[phase].threads;
             if (phaseThreads == 0) {
                 continue;
             }
             notScheduledThreads += phaseThreads;
             for (let server of servers) {
                 // Try to schedule maximum threads on the current server
-                let maximumThreads = Math.floor(this.#getFreeRam(server) / target.params.phases[phase].script.ram);
+                let maximumThreads = Math.floor(this.#getFreeRam(server) / params.phases[phase].script.ram);
                 let scheduledThreads = 0;
                 if (maximumThreads > 0) {
                     scheduledThreads = phaseThreads;
@@ -318,12 +284,11 @@ export class Network {
                 phaseThreads -= scheduledThreads;
                 notScheduledThreads -= scheduledThreads;
                 // Reserve RAM for calculations
-                this.#reserveTemporaryServerRAM(server, scheduledThreads * target.params.phases[phase].script.ram);
+                this.#reserveTemporaryServerRAM(server, scheduledThreads * params.phases[phase].script.ram);
 
                 allocation.push({
                     server: server,
                     phase: phase,
-                    script: target.params.phases[phase].script,
                     threads: scheduledThreads
                 });
                 if (phaseThreads == 0) {
@@ -341,9 +306,10 @@ export class Network {
     /**
      * Allocate target to servers
      * @param {Target} target target to allocate on servers
+     * @param {object} [paramsCalculationFunction=null] function to calculate target params
      * @returns {object} allocation of threads in each server, null if not RAM available
      */
-    allocate(target) {
+    allocate(target, paramsCalculationFunction = null) {
         let allocation = null;
         let serversByCores = {};
         for (let server of this.servers) {
@@ -357,7 +323,7 @@ export class Network {
         coresList.sort((a, b) => b - a);
         for (let cores of coresList) {
             let servers = serversByCores[cores];
-            allocation = this.#allocate(target, servers);
+            allocation = this.#allocate(target, servers, paramsCalculationFunction);
             if (allocation) {
                 this.#commitReservedServerRAM();
                 break;
