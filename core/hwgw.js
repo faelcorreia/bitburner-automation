@@ -216,14 +216,12 @@ export class HWGW {
             let found = false;
             let totalRam = 0;
             let hackFraction = START_HACK_FRACTION;
-            // Try to get all the money or the smallest quantity possible
+            // Try to get the largest quantity possible
             while (hackFraction > 0) {
                 let tmpHackThreads = Math.max(1, Math.floor(hackFraction / this.ns.hackAnalyze(target.name)));
                 let growFactor = 1 / (1 - (tmpHackThreads * this.ns.hackAnalyze(target.name)));
                 let tmpWeakenHackThreads = Math.ceil(this.ns.hackAnalyzeSecurity(tmpHackThreads) / this.ns.weakenAnalyze(1));
-                let rawGrowThreads = this.ns.growthAnalyze(target.name, growFactor);
-                // Workaround to prevent undergrown
-                let tmpGrowThreads = Math.ceil(rawGrowThreads * 1.05);
+                let tmpGrowThreads = Math.ceil(this.ns.growthAnalyze(target.name, growFactor));
                 let tmpWeakenGrowThreads = Math.ceil(this.ns.growthAnalyzeSecurity(tmpGrowThreads) / this.ns.weakenAnalyze(1));
 
                 totalRam =

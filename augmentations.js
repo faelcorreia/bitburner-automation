@@ -101,7 +101,7 @@ export async function main(ns) {
     }
     for (let aug in augsObj) {
         let row = [
-            UI.styleText(aug, { bold: true }),
+            UI.styleText(aug, { color: "cyan", bold: true }),
             augsObj[aug].status,
             augsObj[aug].factions.join("\n"),
             ns.formatNumber(augsObj[aug].rep),

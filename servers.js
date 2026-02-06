@@ -94,6 +94,22 @@ export async function main(ns) {
                 let maxRam = ns.getServerMaxRam(server.name);
                 let weakenTime = ns.getWeakenTime(server.name);
                 let hackable = ns.getServerRequiredHackingLevel(server.name) <= ns.getHackingLevel();
+                let moneyPercent = moneyAvailable / maxMoney;
+                if (moneyPercent == 0) {
+                    moneyPercent = UI.styleText(ns.formatPercent(moneyPercent, 2), { color: "red", bold: true });
+                } else if (moneyPercent == 1) {
+                    moneyPercent = UI.styleText(ns.formatPercent(moneyPercent, 2), { color: "green", bold: true });
+                } else {
+                    moneyPercent = UI.styleText(ns.formatPercent(moneyPercent, 2), { color: "yellow", bold: true });
+                }
+                let securityPercent = securityLevel / minSecurityLevel;
+                if (securityPercent > 1) {
+                    securityPercent = UI.styleText(ns.formatPercent(securityPercent, 2), { color: "red", bold: true });
+                } else if (securityPercent == 1) {
+                    securityPercent = UI.styleText(ns.formatPercent(securityPercent, 2), { color: "green", bold: true });
+                } else {
+                    securityPercent = UI.styleText(ns.formatPercent(securityPercent, 2), { color: "yellow", bold: true });
+                }
                 let threads = "N/A";
                 if (Object.hasOwn(beingHacked, server.name)) {
                     if (beingHacked[server.name].threads.self > 0) {
@@ -106,14 +122,14 @@ export async function main(ns) {
                 }
 
                 let serverData = [
-                    server.name,
+                    UI.styleText(server.name, { color: "cyan", bold: true }),
                     ns.hasRootAccess(server.name) ? "YES" : "NO",
                     hackable ? "YES" : "NO",
                     Object.hasOwn(beingHacked, server.name) ? "YES" : "NO",
                     threads,
-                    ns.formatPercent(moneyAvailable / maxMoney || 0, 2),
+                    moneyPercent,
                     ns.formatNumber(maxMoney, 4),
-                    ns.formatPercent(securityLevel / minSecurityLevel, 2),
+                    securityPercent,
                     ns.formatNumber(minSecurityLevel, 4),
                     ns.formatRam(maxRam, 0),
                     ns.getServer(server.name).cpuCores,
