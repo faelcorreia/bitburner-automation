@@ -26,6 +26,8 @@ export class Network {
         this.reservedRAM = {};
         /** @type {object} */
         this.temporaryReservedRAM = {};
+        /** @type {number} */
+        this.freeNetworkRAM = 0;
         /** @type {object} */
         this.scripts = {
             // Scripts for HWGW strategy
@@ -128,14 +130,15 @@ export class Network {
             if (refreshScripts)
                 this.#killScripts(server);
 
-            // Determine which servers are rooted
-            if (this.ns.hasRootAccess(server.name)) {
+            // Determine which servers are rooted and have RAM
+            if (this.ns.hasRootAccess(server.name) && this.ns.getServerMaxRam(server.name) > 0) {
                 if (refreshScripts)
                     this.#copyScripts(server);
 
                 if (!this.#isAKnownServer(server)) {
                     this.servers.push(server);
                 }
+                this.freeNetworkRAM += this.#getFreeRam(server);
             }
 
             // Determine which servers can be targets
@@ -239,22 +242,22 @@ export class Network {
     }
 
     /**
-     * Allocate on a subset of servers
+     * Allocate on a pool of servers
      * @param {Target} target target to allocate on servers
-     * @param {Server[]} servers subset of servers
+     * @param {Server[]} servers pool of servers
      * @param {object} [paramsCalculationFunction=null] function to calculate target params
      * @returns {object} allocation of threads in each server, null if not RAM available
      */
     #allocate(target, servers, paramsCalculationFunction = null) {
-        // Calculate free RAM on this subset of servers
-        let freeNetworkRAM = 0;
+        // Calculate free RAM on this pool of servers
+        let freePoolRAM = 0;
         for (let server of servers) {
-            freeNetworkRAM += this.#getFreeRam(server);
+            freePoolRAM += this.#getFreeRam(server);
         }
         if (!paramsCalculationFunction) {
             return null;
         }
-        let params = paramsCalculationFunction(target, freeNetworkRAM);
+        let params = paramsCalculationFunction(target, freePoolRAM);
         if (!params) {
             return null;
         }
@@ -297,7 +300,7 @@ export class Network {
                 }
             }
         }
-        // Can't schedule all threads needed for selected mode 
+        // Can't schedule all threads needed 
         if (notScheduledThreads > 0) {
             return null;
         }

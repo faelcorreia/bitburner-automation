@@ -4,7 +4,7 @@ import { Network } from "core/network";
 import { UI } from "lib/ui";
 import { Utils } from "lib/utils"
 
-const HEADER = ["SERVER", "ROOTED", "HACKABLE", "HACKING", "H/W/G", "MONEY %", "MONEY MAX", "SEC %", "SEC MIN", "RAM", "CORES", "WEAKEN"];
+const HEADER = ["SERVER", "ROOTED", "HACKABLE", "HACKING", "THREADS", "MONEY %", "MONEY MAX", "SEC %", "SEC MIN", "RAM", "CORES", "WEAKEN"];
 const LOOP_DELAY = 1000;
 const FLAGS = [
     ["type", "target"],
@@ -96,9 +96,13 @@ export async function main(ns) {
                 let hackable = ns.getServerRequiredHackingLevel(server.name) <= ns.getHackingLevel();
                 let threads = "N/A";
                 if (Object.hasOwn(beingHacked, server.name)) {
-                    threads = (beingHacked[server.name].threads.hwgwHack) + "/" +
-                        (beingHacked[server.name].threads.hwgwWeaken) + "/" +
-                        (beingHacked[server.name].threads.hwgwGrow);
+                    if (beingHacked[server.name].threads.self > 0) {
+                        threads = beingHacked[server.name].threads.self.toString();
+                    } else {
+                        threads = (beingHacked[server.name].threads.hwgwHack) + "/" +
+                            (beingHacked[server.name].threads.hwgwWeaken) + "/" +
+                            (beingHacked[server.name].threads.hwgwGrow)
+                    }
                 }
 
                 let serverData = [
