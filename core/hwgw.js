@@ -36,6 +36,8 @@ const LOG_DISABLED_METHODS = [
     "getHackingLevel"
 ];
 
+const PHASES_ORDER = ["hack", "weakenHack", "grow", "weakenGrow"];
+
 // Default port to sync batch finish
 const DEFAULT_PORT = 1337;
 
@@ -61,12 +63,14 @@ export class HWGW {
         let allocation = this.network.allocate(target, this.calculateParams.bind(this));
         let attackStarted = false;
         if (allocation) {
+            allocation.sort((a, b) => PHASES_ORDER.indexOf(a.phase) - PHASES_ORDER.indexOf(b.phase));
+            let attackId = crypto.randomUUID();
             for (let attack of allocation) {
                 let server = attack.server;
                 let phase = attack.phase;
                 let script = target.params.phases[phase].script;
                 let threads = attack.threads;
-                let args = ["--target", target.name, "--delay", target.params.phases[phase].delay, "--phase", phase, "--port", DEFAULT_PORT];
+                let args = ["--target", target.name, "--delay", target.params.phases[phase].delay, "--phase", phase, "--port", DEFAULT_PORT, "--id", attackId];
                 target.params.lastPhaseSize += target.params.lastPhase === phase ? 1 : 0;
 
                 // Exec

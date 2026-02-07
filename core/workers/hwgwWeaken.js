@@ -11,23 +11,24 @@ export async function main(ns) {
         ["target", DEFAULT_TARGET],
         ["delay", DEFAULT_DELAY],
         ["phase", DEFAULT_PHASE],
-        ["port", DEFAULT_PORT]
+        ["port", DEFAULT_PORT],
+        ["id", null]
     ]);
-    let target = cmd.target;
-    let delay = cmd.delay;
-    let phase = cmd.phase;
-    let port = cmd.port;
 
-    await ns.sleep(delay);
-    await ns.weaken(target);
+    await ns.sleep(cmd.delay);
+    let start = Date.now();
+    await ns.weaken(cmd.target);
+    let end = Date.now();
 
     let data = {
-        target: target,
-        phase: phase
+        target: cmd.target,
+        phase: cmd.phase,
+        id: cmd.id,
+        time: end - start
     }
     let written = false;
     while (!written) {
-        written = ns.tryWritePort(port, data);
+        written = ns.tryWritePort(cmd.port, data);
         await ns.sleep(200);
     }
 }
