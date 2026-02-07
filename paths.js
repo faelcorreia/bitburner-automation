@@ -11,6 +11,7 @@ export async function main(ns) {
         ["server", null]
     ]);
     let cmdServer = cmd.server;
+    servers.sort((a, b) => a.name.localeCompare(b.name));
     for (let server of servers) {
         ns.tprint(UI.styleText(server.name, { bold: true }) + "\n");
         ns.tprint(server.path.join(UI.styleText(" -> ", { bold: true })));
