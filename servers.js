@@ -99,7 +99,7 @@ export async function main(ns) {
                     moneyPercent = UI.styleText(ns.formatPercent(moneyPercent, 2), { color: "yellow", bold: true });
                 }
                 let securityPercent = securityLevel / minSecurityLevel;
-                if (securityPercent > 1) {
+                if (securityPercent >= 2) {
                     securityPercent = UI.styleText(ns.formatPercent(securityPercent, 2), { color: "red", bold: true });
                 } else if (securityPercent == 1) {
                     securityPercent = UI.styleText(ns.formatPercent(securityPercent, 2), { color: "green", bold: true });

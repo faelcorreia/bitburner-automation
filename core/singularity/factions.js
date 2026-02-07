@@ -33,17 +33,20 @@ export class SingularityFactions {
      */
     getFactionCompanyRep(factionName) {
         let companyRep = -1;
+        let companyName = null;
         if (factionName === "Fulcrum Secret Technologies") {
-            companyRep = this.ns.singularity.getCompanyRep("Fulcrum Technologies");
+            companyName = "Fulcrum Technologies";
+            companyRep = this.ns.singularity.getCompanyRep(companyName);
         } else {
             for (let i in this.ns.enums.CompanyName) {
-                let companyName = this.ns.enums.CompanyName[i];
-                if (factionName === companyName) {
+                if (factionName === this.ns.enums.CompanyName[i]) {
+                    companyName = this.ns.enums.CompanyName[i];
                     companyRep = this.ns.singularity.getCompanyRep(companyName);
+                    break;
                 }
             }
         }
-        return companyRep;
+        return { companyName, companyRep };
     }
 
     /**

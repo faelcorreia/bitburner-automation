@@ -49,7 +49,7 @@ export class SingularityServers {
                 continue;
             serversToBackdoor.push(server);
         }
-        serversToBackdoor.sort((a, b) => this.ns.getServerRequiredHackingLevel(a.name) - this.ns.getServerRequiredHackingLevel(b.name));
+        serversToBackdoor.sort((a, b) => a.name.localeCompare(b.name));
         for (let server of serversToBackdoor) {
             let path = server.path;
             this.connect(path);

@@ -8,6 +8,40 @@ const FLAGS = [
 
 let LOOP_INTERVAL = 1000;
 
+const COMPANY_SERVERS = {
+    "ECorp": "ecorp",
+    "MegaCorp": "megacorp",
+    "Bachman & Associates": "b-and-a",
+    "Blade Industries": "blade",
+    "NWO": "nwo",
+    "Clarke Incorporated": "clarkinc",
+    "OmniTek Incorporated": "omnitek",
+    "Four Sigma": "4sigma",
+    "KuaiGong International": "kuai-gong",
+    "Fulcrum Technologies": "fulcrumtech",
+    "Fulcrum Secret Technologies": "fulcrumassets", // O servidor do backdoor é o 'fulcrumassets'
+    "Storm Technologies": "stormtech",
+    "DefComm": "defcomm",
+    "Helios Labs": "helios",
+    "VitaLife": "vitalife",
+    "Icarus Microsystems": "icarus",
+    "Universal Energy": "univ-energy",
+    "Global Pharm": "global-pharm",
+    "Nova Medical": "nova-med",
+    "Z.B. Institute of Technology": "zb-institute",
+    "Aevum Police Headquarters": "aevum-police",
+    "LexoCorp": "lexo-corp",
+    "Alpha Enterprises": "alpha-ent",
+    "Rho Construction": "rho-construction",
+    "Millenium Fitness": "millenium-fitness",
+    "Galactic Cybersystems": "galactic-cyber",
+    "Aerocorp": "aerocorp",
+    "DeltaOne": "deltaone",
+    "Omnia Cybersystems": "omnia",
+    "Solaris Space Systems": "solaris",
+    "Joe's Guns": "joesguns"
+};
+
 /** @param {NS} ns */
 export async function main(ns) {
     let cmd = ns.flags(FLAGS);
@@ -18,17 +52,17 @@ export async function main(ns) {
 
 
     while (true) {
-        const header = ["FACTION", "STATUS", "REP", "FAVOR", "REP TO DONATE", "REP TO NEXT AUG", "COMPANY REP", "OWNED AUGS", "OWNED EX. AUGS"];
+        const header = ["FACTION", "STATUS", "REP", "FAVOR", "REP TO DONATE", "REP TO NEXT AUG", "COMPANY REP", "OWNED EX. AUGS"];
         let tableData = [header];
         let factions = singularityFactions.getFactions();
         let allAugs = singularityFactions.getAllAugmentations();
+
         for (let faction of factions) {
             let factionAugs = singularityFactions.getAugmentations(faction.name);
             let lowestNotOwnedAugByRep = factionAugs.find(aug => !aug.owned);
             let totalOwned = factionAugs.filter(aug => aug.owned).length;
             let totalExclusive = allAugs.filter(aug => aug.factions.length == 1 && aug.factions.includes(faction.name)).length;
             let totalOwnedExclusive = allAugs.filter(aug => aug.factions.length == 1 && aug.factions.includes(faction.name) && aug.owned).length;
-            let percentTotal = ns.formatPercent(totalOwned / factionAugs.length);
             let percentExclusive = totalExclusive > 0 ? ns.formatPercent(totalOwnedExclusive / totalExclusive) : "N/A";
 
             let nextAugRepNeeded = UI.styleText("ALL OWNED", { color: "green", bold: true });
@@ -58,10 +92,13 @@ export async function main(ns) {
                 }
             }
 
-            let companyRep = singularityFactions.getFactionCompanyRep(faction.name);
+            let repObj = singularityFactions.getFactionCompanyRep(faction.name);
             let companyRepNeeded = "N/A";
-            if (companyRep >= 0 && !(faction.joined || faction.invited)) {
-                companyRepNeeded = ns.formatNumber(400000 - companyRep);
+            if (repObj.companyRep >= 0 && !(faction.joined || faction.invited)) {
+                let rep = 4e5;
+                if (ns.getServer(COMPANY_SERVERS[repObj.companyName]).backdoorInstalled)
+                    rep -= 1e5;
+                companyRepNeeded = ns.formatNumber(rep - repObj.companyRep);
             }
             let status = null;
             if (totalOwned / factionAugs.length === 1) {
@@ -83,7 +120,6 @@ export async function main(ns) {
                 repToDonate,
                 nextAugRepNeeded,
                 companyRepNeeded,
-                percentTotal,
                 percentExclusive,
                 nextAugRepNeededValue
             ]);
