@@ -1,4 +1,4 @@
-// File: hwgwWeaken.js
+// File: weaken.js
 
 const DEFAULT_TARGET = "n00dles";
 const DEFAULT_DELAY = 0;

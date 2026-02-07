@@ -27,9 +27,9 @@ export class Network {
         /** @type {object} */
         this.scripts = {
             // Scripts for HWGW strategy
-            hwgwHack: new Script(this.ns, "core/workers/hwgwHack.js"),
-            hwgwWeaken: new Script(this.ns, "core/workers/hwgwWeaken.js"),
-            hwgwGrow: new Script(this.ns, "core/workers/hwgwGrow.js"),
+            hack: new Script(this.ns, "core/workers/hack.js"),
+            weaken: new Script(this.ns, "core/workers/weaken.js"),
+            grow: new Script(this.ns, "core/workers/grow.js"),
             // Script for self-contained strategy
             self: new Script(this.ns, "core/workers/self.js"),
             // Script for share strategy

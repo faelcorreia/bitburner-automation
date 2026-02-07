@@ -176,7 +176,7 @@ export class HWGW {
 
         // Security mode: all threads to weaken
         if (mode === MODES.SECURITY) {
-            let maximumThreads = Math.floor(freePoolRAM / this.network.scripts.hwgwWeaken.ram);
+            let maximumThreads = Math.floor(freePoolRAM / this.network.scripts.weaken.ram);
             // Not enough threads for strategy
             if (maximumThreads <= 0) {
                 return null;
@@ -193,7 +193,7 @@ export class HWGW {
         else if (mode === MODES.MONEY) {
             let ratioGrowWeaken = this.ns.weakenAnalyze(1) / this.ns.growthAnalyzeSecurity(1);
             let growPerBlock = Math.floor(ratioGrowWeaken);
-            let cycleRam = (this.network.scripts.hwgwGrow.ram * growPerBlock) + this.network.scripts.hwgwWeaken.ram;
+            let cycleRam = (this.network.scripts.grow.ram * growPerBlock) + this.network.scripts.weaken.ram;
             let maximumBlocks = Math.floor(freePoolRAM / cycleRam);
             // Not enough blocks for strategy
             if (maximumBlocks <= 0) {
@@ -207,8 +207,8 @@ export class HWGW {
             growThreads = neededGrowThreads;
             weakenGrowThreads = neededBlocks;
             let totalRam =
-                growThreads * this.network.scripts.hwgwGrow.ram +
-                weakenGrowThreads * this.network.scripts.hwgwWeaken.ram;
+                growThreads * this.network.scripts.grow.ram +
+                weakenGrowThreads * this.network.scripts.weaken.ram;
             if (totalRam > freePoolRAM) {
                 growThreads = maximumBlocks * growPerBlock;
                 weakenGrowThreads = maximumBlocks;
@@ -229,10 +229,10 @@ export class HWGW {
                 let tmpWeakenGrowThreads = Math.ceil(this.ns.growthAnalyzeSecurity(tmpGrowThreads) / this.ns.weakenAnalyze(1));
 
                 totalRam =
-                    tmpHackThreads * this.network.scripts.hwgwHack.ram +
-                    tmpGrowThreads * this.network.scripts.hwgwGrow.ram +
-                    tmpWeakenHackThreads * this.network.scripts.hwgwWeaken.ram +
-                    tmpWeakenGrowThreads * this.network.scripts.hwgwWeaken.ram;
+                    tmpHackThreads * this.network.scripts.hack.ram +
+                    tmpGrowThreads * this.network.scripts.grow.ram +
+                    tmpWeakenHackThreads * this.network.scripts.weaken.ram +
+                    tmpWeakenGrowThreads * this.network.scripts.weaken.ram;
 
                 if (totalRam < freePoolRAM) {
                     hackThreads = tmpHackThreads;
@@ -255,22 +255,22 @@ export class HWGW {
                 weakenHack: {
                     delay: weakenHackDelay,
                     threads: weakenHackThreads,
-                    script: this.network.scripts.hwgwWeaken
+                    script: this.network.scripts.weaken
                 },
                 hack: {
                     delay: hackDelay,
                     threads: hackThreads,
-                    script: this.network.scripts.hwgwHack
+                    script: this.network.scripts.hack
                 },
                 grow: {
                     delay: growDelay,
                     threads: growThreads,
-                    script: this.network.scripts.hwgwGrow
+                    script: this.network.scripts.grow
                 },
                 weakenGrow: {
                     delay: weakenGrowDelay,
                     threads: weakenGrowThreads,
-                    script: this.network.scripts.hwgwWeaken
+                    script: this.network.scripts.weaken
                 }
             },
             lastPhase: lastPhase,

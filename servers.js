@@ -51,9 +51,9 @@ export async function main(ns) {
         let beingHacked = {};
         let reverseScripts = {};
         let scripts = network.scripts;
-        reverseScripts[scripts.hwgwHack.path] = "hwgwHack";
-        reverseScripts[scripts.hwgwWeaken.path] = "hwgwWeaken";
-        reverseScripts[scripts.hwgwGrow.path] = "hwgwGrow";
+        reverseScripts[scripts.hack.path] = "hack";
+        reverseScripts[scripts.weaken.path] = "weaken";
+        reverseScripts[scripts.grow.path] = "grow";
         reverseScripts[scripts.self.path] = "self";
         for (let server of servers) {
             if (isSelectedType(server.name, "rooted", ns)) {
@@ -65,9 +65,9 @@ export async function main(ns) {
                         if (!Object.hasOwn(beingHacked, target)) {
                             beingHacked[target] = {
                                 threads: {
-                                    hwgwHack: 0,
-                                    hwgwWeaken: 0,
-                                    hwgwGrow: 0,
+                                    hack: 0,
+                                    weaken: 0,
+                                    grow: 0,
                                     self: 0,
                                     total: 0
                                 }
@@ -111,9 +111,9 @@ export async function main(ns) {
                     if (beingHacked[server.name].threads.self > 0) {
                         threads = beingHacked[server.name].threads.self.toString();
                     } else {
-                        threads = (beingHacked[server.name].threads.hwgwHack) + "/" +
-                            (beingHacked[server.name].threads.hwgwWeaken) + "/" +
-                            (beingHacked[server.name].threads.hwgwGrow)
+                        threads = (beingHacked[server.name].threads.hack) + "/" +
+                            (beingHacked[server.name].threads.weaken) + "/" +
+                            (beingHacked[server.name].threads.grow)
                     }
                 }
 
