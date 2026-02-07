@@ -18,8 +18,7 @@ export async function main(ns) {
 
 
     while (true) {
-        ns.tprint(UI.generateBanner(ns, "FACTIONS"));
-        const header = ["FACTION", "STATUS", "REP", "FAVOR", "DONATE (REP)", "NEXT AUG (REP)", "COMPANY REP", "OWNED AUGS", "OWNED EX. AUGS"];
+        const header = ["FACTION", "STATUS", "REP", "FAVOR", "REP TO DONATE", "REP TO NEXT AUG", "COMPANY REP", "OWNED AUGS", "OWNED EX. AUGS"];
         let tableData = [header];
         let factions = singularityFactions.getFactions();
         let allAugs = singularityFactions.getAllAugmentations();
@@ -39,18 +38,20 @@ export async function main(ns) {
                     nextAugRepNeeded = UI.styleText("AVAILABLE", { color: "yellow", bold: true });
                     nextAugRepNeededValue = 0;
                 } else {
-                    nextAugRepNeeded = "+" + ns.formatNumber(lowestNotOwnedAugByRep.rep - faction.rep);
+                    nextAugRepNeeded = ns.formatNumber(lowestNotOwnedAugByRep.rep - faction.rep);
                     nextAugRepNeededValue = lowestNotOwnedAugByRep.rep - faction.rep;
                 }
             }
             let repToDonate = "N/A";
             if (ns.fileExists("Formulas.exe", "home")) {
                 if (faction.favor < 150) {
-                    repToDonate = ns.formulas.reputation.calculateFavorToRep(150 - faction.favor) - faction.rep;
+                    let pastReputation = ns.formulas.reputation.calculateFavorToRep(faction.favor);
+                    let targetReputation = ns.formulas.reputation.calculateFavorToRep(150);
+                    repToDonate = targetReputation - pastReputation - faction.rep;
                     if (repToDonate < 0) {
                         repToDonate = UI.styleText("RESET", { color: "yellow", bold: true });
                     } else {
-                        repToDonate = "+" + ns.formatNumber(repToDonate);
+                        repToDonate = ns.formatNumber(repToDonate);
                     }
                 } else {
                     repToDonate = UI.styleText("ENABLED", { color: "green", bold: true });
@@ -60,7 +61,7 @@ export async function main(ns) {
             let companyRep = singularityFactions.getFactionCompanyRep(faction.name);
             let companyRepNeeded = "N/A";
             if (companyRep >= 0 && !(faction.joined || faction.invited)) {
-                companyRepNeeded = "+" + ns.formatNumber(400000 - companyRep);
+                companyRepNeeded = ns.formatNumber(400000 - companyRep);
             }
             let status = null;
             if (totalOwned / factionAugs.length === 1) {
@@ -90,6 +91,10 @@ export async function main(ns) {
         tableData = utils.sortTableByColumn(tableData, header.indexOf("FACTION"), (a, b) => a.localeCompare(b));
         tableData = utils.sortTableByColumn(tableData, tableData[1].length - 1, (a, b) => b - a);
         tableData = utils.sortTableByColumn(tableData, header.indexOf("STATUS"), (a, b) => a.localeCompare(b));
+        if (cmd.loop) {
+            ns.ui.clearTerminal();
+        }
+        ns.tprint(UI.generateBanner(ns, "FACTIONS"));
         ns.tprint("\n" + UI.generateTableView(tableData));
         if (!cmd.loop) {
             break;

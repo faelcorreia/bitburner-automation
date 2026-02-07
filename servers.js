@@ -45,9 +45,7 @@ export async function main(ns) {
     utils.killOthers();
     let cmd = ns.flags(FLAGS);
     let type = cmd.type;
-    let loop = cmd.loop;
     while (true) {
-        ns.tprint(UI.generateBanner(ns, "SERVERS"));
         let tableData = [HEADER];
         let servers = network.getServers();
         let beingHacked = {};
@@ -140,9 +138,13 @@ export async function main(ns) {
         if (tableData.length > 1) {
             tableData = utils.sortTableByColumn(tableData, tableData[1].length - 1, (a, b) => b - a); // Sort by MAX MONEY descending
             let tableView = UI.generateTableView(tableData);
+            if (cmd.loop) {
+                ns.ui.clearTerminal();
+            }
+            ns.tprint(UI.generateBanner(ns, "SERVERS"));
             ns.tprint("\n" + tableView);
         }
-        if (!loop) {
+        if (!cmd.loop) {
             break;
         }
         await ns.sleep(LOOP_DELAY);

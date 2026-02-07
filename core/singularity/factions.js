@@ -26,6 +26,11 @@ export class SingularityFactions {
         return factions;
     }
 
+    /**
+     * Returns the company reputation for a faction if it is a company faction, otherwise returns -1
+     * @param {string} factionName 
+     * @returns 
+     */
     getFactionCompanyRep(factionName) {
         let companyRep = -1;
         if (factionName === "Fulcrum Secret Technologies") {
