@@ -357,8 +357,8 @@ export class Network {
      */
     #shareIdleRam() {
         for (let server of this.servers) {
-            if (this.ns.getServerUsedRam(server.name) == 0) {
-                let threads = Math.floor(this.ns.getServerMaxRam(server.name) / this.scripts.shareRam.ram);
+            if (!this.#isServerSharingRAM(server) && this.#getFreeRam(server) >= this.scripts.shareRam.ram) {
+                let threads = Math.floor(this.#getFreeRam(server) / this.scripts.shareRam.ram);
                 if (threads > 0) {
                     this.#shareServerRam(server, threads);
                 }
@@ -371,7 +371,7 @@ export class Network {
      */
     #sortServers() {
         this.servers.sort((a, b) => {
-            return a.getFreeRAM() - b.getFreeRAM();
+            return this.#getFreeRam(a) - this.#getFreeRam(b);
         });
     }
 
