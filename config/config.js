@@ -20,8 +20,8 @@ export const HWGW_PHASES = Object.freeze({
 });
 // Start hack fraction to use
 export const HWGW_START_HACK_FRACTION = 0.90;
-// Decrease step of hack fraction to fit network
-export const HWGW_HACK_FRACTION_STEP = 0.01;
+// Maximum of steps allowed to test stable mode
+export const HWGW_HACK_THREADS_STEPS = 20;
 // Phases order
 export const HWGW_PHASES_ORDER = ["hack", "weakenHack", "grow", "weakenGrow"];
 // Useless methods on log

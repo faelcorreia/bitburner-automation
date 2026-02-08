@@ -110,9 +110,10 @@ export class HWGW {
     /** Calculate how many threads for the strategy
      * @param {Target} target target to attack
      * @param {number[]} serversFreeRAM available RAM in the pool of servers
+     * @param {number} cores number of cores the pool of servers have
      * @returns {object|null} calculated params or null if not enough RAM
      */
-    calculateParams(target, serversFreeRAM) {
+    calculateParams(target, serversFreeRAM, cores) {
         let hackTime = this.ns.getHackTime(target.name);
         let weakenTime = this.ns.getWeakenTime(target.name);
         let growTime = this.ns.getGrowTime(target.name);
@@ -158,7 +159,7 @@ export class HWGW {
                 return null;
             }
             // Needed threads for maximum security decrease
-            let neededThreads = Math.ceil((securityLevel - minSecurityLevel) / this.ns.weakenAnalyze(1));
+            let neededThreads = Math.ceil((securityLevel - minSecurityLevel) / this.ns.weakenAnalyze(1, cores));
             weakenHackThreads = neededThreads;
             if (maximumThreads < neededThreads) {
                 weakenHackThreads = maximumThreads;
@@ -169,7 +170,7 @@ export class HWGW {
         else if (mode === Config.HWGW_MODES.MONEY) {
             let maxRAM = Math.max(this.network.scripts.grow.ram, this.network.scripts.weaken.ram);
             let maximumThreads = this.getMaximumThreads(serversFreeRAM, maxRAM);
-            let ratioGrowWeaken = this.ns.weakenAnalyze(1) / this.ns.growthAnalyzeSecurity(1);
+            let ratioGrowWeaken = this.ns.weakenAnalyze(1, cores) / this.ns.growthAnalyzeSecurity(1, null, cores);
             let growPerBlock = Math.floor(ratioGrowWeaken);
             let cycleThreads = growPerBlock + 1;
             let maximumBlocks = Math.floor(maximumThreads / cycleThreads);
@@ -197,13 +198,14 @@ export class HWGW {
             let hackFraction = Config.HWGW_START_HACK_FRACTION;
             let maxRAM = Math.max(this.network.scripts.grow.ram, this.network.scripts.weaken.ram, this.network.scripts.hack.ram);
             let maximumThreads = this.getMaximumThreads(serversFreeRAM, maxRAM);
+            let startHackThreads = Math.max(1, Math.floor(Config.HWGW_START_HACK_FRACTION / this.ns.hackAnalyze(target.name)));
+            let tmpHackThreads = startHackThreads;
             // Try to get the largest quantity possible
-            while (hackFraction > 0) {
-                let tmpHackThreads = Math.max(1, Math.floor(hackFraction / this.ns.hackAnalyze(target.name)));
+            while (tmpHackThreads > 0) {
                 let growFactor = 1 / (1 - (tmpHackThreads * this.ns.hackAnalyze(target.name)));
-                let tmpWeakenHackThreads = Math.ceil(this.ns.hackAnalyzeSecurity(tmpHackThreads) / this.ns.weakenAnalyze(1));
+                let tmpWeakenHackThreads = Math.ceil(this.ns.hackAnalyzeSecurity(tmpHackThreads) / this.ns.weakenAnalyze(1, cores));
                 let tmpGrowThreads = Math.ceil(this.ns.growthAnalyze(target.name, growFactor));
-                let tmpWeakenGrowThreads = Math.ceil(this.ns.growthAnalyzeSecurity(tmpGrowThreads) / this.ns.weakenAnalyze(1));
+                let tmpWeakenGrowThreads = Math.ceil(this.ns.growthAnalyzeSecurity(tmpGrowThreads, null, cores) / this.ns.weakenAnalyze(1, cores));
 
                 let totalThreads = tmpHackThreads + tmpGrowThreads + tmpWeakenHackThreads + tmpWeakenGrowThreads;
 
@@ -215,7 +217,12 @@ export class HWGW {
                     found = true;
                     break;
                 }
-                hackFraction -= Config.HWGW_HACK_FRACTION_STEP;
+                if (tmpHackThreads > 1) {
+                    tmpHackThreads -= Math.round(startHackThreads / Config.HWGW_HACK_THREADS_STEPS);
+                    tmpHackThreads = Math.max(1, tmpHackThreads);
+                } else {
+                    tmpHackThreads = 0;
+                }
             }
             if (!found) {
                 return null;

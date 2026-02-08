@@ -244,14 +244,15 @@ export class Network {
      * @param {Target} target target to allocate on servers
      * @param {Server[]} servers pool of servers
      * @param {number[]} serversFreeRAM free RAM on the pool of servers
+     * @param {number} cores number of cores the pool of servers have 
      * @param {object} [paramsCalculationFunction=null] function to calculate target params
      * @returns {object} allocation of threads in each server, null if not RAM available
      */
-    #allocate(target, servers, serversFreeRAM, paramsCalculationFunction = null) {
+    #allocate(target, servers, serversFreeRAM, cores, paramsCalculationFunction = null) {
         if (!paramsCalculationFunction) {
             return null;
         }
-        let params = paramsCalculationFunction(target, serversFreeRAM);
+        let params = paramsCalculationFunction(target, serversFreeRAM, cores);
         if (!params) {
             return null;
         }
@@ -330,7 +331,7 @@ export class Network {
             for (let server of servers) {
                 serversFreeRAM.push(this.#getFreeRam(server));
             }
-            allocation = this.#allocate(target, servers, serversFreeRAM, paramsCalculationFunction);
+            allocation = this.#allocate(target, servers, serversFreeRAM, cores, paramsCalculationFunction);
             if (allocation) {
                 this.#commitReservedServerRAM();
                 break;
