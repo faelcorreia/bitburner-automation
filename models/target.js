@@ -13,6 +13,6 @@ export class Target extends Server {
     }
 
     getEfficiency() {
-        return (this.ns.hackAnalyze(this.name) * this.ns.getServerMaxMoney(this.name)) / this.ns.getWeakenTime(this.name);
+        return (this.ns.hackAnalyze(this.name) * this.ns.getServerMaxMoney(this.name)) / this.ns.getHackTime(this.name);
     }
 }
