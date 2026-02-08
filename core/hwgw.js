@@ -1,7 +1,6 @@
 import { Network } from "core/network";
 import { Target } from "models/target";
 
-const LOOP_INTERVAL = 200;
 // Default interval to use between phases
 const BATCH_INTERVAL = 200;
 // Modes based on actual security and money
@@ -86,25 +85,36 @@ export class HWGW {
     }
 
     /**
+     * Try to attack all targets from the queue
+     */
+    async attemptAttackAllTargets() {
+        // Iterate over queue
+        let target = null;
+        let targets = [];
+        do {
+            target = this.network.dequeueTarget();
+            if (target && !this.attemptAttackTarget(target)) {
+                this.ns.print("Not enough RAM for " + target.name);
+                targets.push(target);
+            }
+        } while (target !== undefined);
+        for (let target of targets) {
+            this.network.enqueueTarget(target);
+        }
+    }
+
+    /**
     * Create loop to deploy continuously
     * @return {Promise<void>}
     */
     async deploy() {
         // Clean all data from the default port
         this.ns.clearPort(DEFAULT_PORT);
-        // Iterate over queue (all targets in this moment)
-        let queueSize = this.network.getQueueSize();
-        for (let i = 0; i < queueSize; i++) {
-            let target = this.network.dequeueTarget();
-            if (!this.attemptAttackTarget(target)) {
-                this.ns.print("Not enough RAM for " + target.name);
-                this.network.enqueueTarget(target);
-            }
-        }
+        this.attemptAttackAllTargets();
         while (true) {
             let data = this.ns.readPort(DEFAULT_PORT);
             if (data === "NULL PORT DATA") {
-                await this.ns.sleep(LOOP_INTERVAL);
+                await this.ns.sleep(BATCH_INTERVAL);
                 continue;
             }
             let target = this.network.getTarget(data.target);
@@ -115,18 +125,8 @@ export class HWGW {
                 await this.ns.sleep(BATCH_INTERVAL);
                 this.network.resetNetwork();
                 this.ns.print("Attack on " + target.name + " stopped");
-                // Deploy again
-                if (!this.attemptAttackTarget(target)) {
-                    this.ns.print("Not enough RAM for " + target.name);
-                    this.network.enqueueTarget(target);
-                }
-
-                // Try to schedule a queued target
-                let queuedTarget = this.network.dequeueTarget();
-                if (queuedTarget && !this.attemptAttackTarget(queuedTarget)) {
-                    this.ns.print("Not enough RAM for " + queuedTarget.name);
-                    this.network.enqueueTarget(queuedTarget);
-                }
+                this.network.enqueueTarget(target);
+                this.attemptAttackAllTargets();
             }
         }
     }
@@ -168,7 +168,7 @@ export class HWGW {
         let weakenHackThreads = 0;
         let growThreads = 0;
         let weakenGrowThreads = 0;
-        
+
         // Check if prioritize security decrease, money increase or straight up hacking
         if (securityLevel > minSecurityLevel) {
             weakenHackDelay = 0;
