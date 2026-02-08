@@ -1,5 +1,4 @@
-// Default parameters
-const PURCHASE_SIZE = 32;
+import * as Config from "config/config"
 
 export class PurchasedServers {
     /**
@@ -60,8 +59,8 @@ export class PurchasedServers {
                 possibleInvestments.push({
                     name: this.generateServerName(purchasedServers.length + 1, maxPurchasedServers),
                     type: "purchase",
-                    cost: this.ns.getPurchasedServerCost(PURCHASE_SIZE),
-                    ram: PURCHASE_SIZE
+                    cost: this.ns.getPurchasedServerCost(Config.SERVER_PURCHASE_SIZE),
+                    ram: Config.SERVER_PURCHASE_SIZE
                 })
             }
             possibleInvestments.sort((a, b) => {

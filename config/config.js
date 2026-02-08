@@ -38,3 +38,9 @@ export const HWGW_LOG_DISABLED_METHODS = [
     "getServerRequiredHackingLevel",
     "getHackingLevel"
 ];
+
+/* -------------------------------------------------------------------------
+ * SERVER MANAGEMENT
+ * ------------------------------------------------------------------------- */
+
+export const SERVER_PURCHASE_SIZE = 32;
