@@ -195,13 +195,14 @@ export class HWGW {
         // Stable mode: balance to keep security and money stable while hacking
         else {
             let found = false;
-            let hackFraction = Config.HWGW_START_HACK_FRACTION;
             let maxRAM = Math.max(this.network.scripts.grow.ram, this.network.scripts.weaken.ram, this.network.scripts.hack.ram);
             let maximumThreads = this.getMaximumThreads(serversFreeRAM, maxRAM);
-            let startHackThreads = Math.max(1, Math.floor(Config.HWGW_START_HACK_FRACTION / this.ns.hackAnalyze(target.name)));
-            let tmpHackThreads = startHackThreads;
+            let tmpHackThreads = 0;
+            let minHackThreads = 1;
+            let maxHackThreads = Math.max(1, Math.floor(Config.HWGW_MAX_HACK_FRACTION / this.ns.hackAnalyze(target.name)));
             // Try to get the largest quantity possible
-            while (tmpHackThreads > 0) {
+            while (minHackThreads <= maxHackThreads) {
+                tmpHackThreads = Math.floor((minHackThreads + maxHackThreads) / 2);
                 let growFactor = 1 / (1 - (tmpHackThreads * this.ns.hackAnalyze(target.name)));
                 let tmpWeakenHackThreads = Math.ceil(this.ns.hackAnalyzeSecurity(tmpHackThreads) / this.ns.weakenAnalyze(1, cores));
                 let tmpGrowThreads = Math.ceil(this.ns.growthAnalyze(target.name, growFactor));
@@ -215,13 +216,9 @@ export class HWGW {
                     growThreads = tmpGrowThreads;
                     weakenGrowThreads = tmpWeakenGrowThreads;
                     found = true;
-                    break;
-                }
-                if (tmpHackThreads > 1) {
-                    tmpHackThreads -= Math.round(startHackThreads / Config.HWGW_HACK_THREADS_STEPS);
-                    tmpHackThreads = Math.max(1, tmpHackThreads);
+                    minHackThreads = tmpHackThreads + 1;
                 } else {
-                    tmpHackThreads = 0;
+                    maxHackThreads = tmpHackThreads - 1;
                 }
             }
             if (!found) {

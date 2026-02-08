@@ -18,10 +18,8 @@ export const HWGW_PHASES = Object.freeze({
     HACK: "hack",
     GROW: "grow"
 });
-// Start hack fraction to use
-export const HWGW_START_HACK_FRACTION = 0.90;
-// Maximum of steps allowed to test stable mode
-export const HWGW_HACK_THREADS_STEPS = 20;
+// Maximum hack fraction to use
+export const HWGW_MAX_HACK_FRACTION = 0.90;
 // Phases order
 export const HWGW_PHASES_ORDER = ["hack", "weakenHack", "grow", "weakenGrow"];
 // Useless methods on log
@@ -43,7 +41,7 @@ export const HWGW_LOG_DISABLED_METHODS = [
  * SERVER MANAGEMENT
  * ------------------------------------------------------------------------- */
 // Server purchased size
-export const SERVER_PURCHASE_SIZE = 32;
+export const SERVER_PURCHASE_SIZE = 2;
 
 /* -------------------------------------------------------------------------
  * SPENDER
