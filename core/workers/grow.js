@@ -15,9 +15,8 @@ export async function main(ns) {
         ["id", null]
     ]);
 
-    await ns.sleep(cmd.delay);
     let start = Date.now();
-    await ns.grow(cmd.target);
+    await ns.grow(cmd.target, { additionalMsec: cmd.delay });
     let end = Date.now();
 
     let data = {
