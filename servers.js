@@ -30,7 +30,7 @@ export async function main(ns) {
         reverseScripts[scripts.grow.path] = "grow";
         reverseScripts[scripts.self.path] = "self";
         for (let server of servers) {
-            if (network.canBeTarget(server)) {
+            if (network.canBeUsed(server)) {
                 let processList = ns.ps(server.name);
                 for (let j = 0; j < processList.length; j++) {
                     let process = processList[j];
