@@ -1,4 +1,5 @@
 import { Server } from "models/server";
+import * as Config from "config/config";
 
 export class Target extends Server {
     /**
@@ -11,10 +12,10 @@ export class Target extends Server {
     }
 
     /**
-     * Get efficiency of hacking the target
+     * Get efficiency of hacking the target in HWGW mode
      * @returns {number}
      */
     getEfficiency() {
-        return (this.ns.hackAnalyze(this.name) * this.ns.getServerMaxMoney(this.name)) / this.ns.getHackTime(this.name);
+        return (this.ns.hackAnalyze(this.name) * this.ns.getServerMaxMoney(this.name)) / (this.ns.getWeakenTime(this.name) + (2 * Config.HWGW_INTERVAL));
     }
 }

@@ -11,7 +11,7 @@ const FLAGS = [
 
 /** @param {NS} ns */
 export async function main(ns) {
-    const header = ["SERVER", "USABLE", "HACKABLE", "HACKING", "THREADS", "MONEY %", "MONEY MAX", "SEC %", "RAM", "CORES", "EFFICIENCY", "WEAKEN"];
+    const header = ["SERVER", "TARGET", "USABLE", "ATTACKING", "THREADS", "EFFICIENCY", "MONEY MAX", "MONEY %", "SEC %", "RAM", "CPU", "WEAKEN"];
     let utils = new Utils(ns);
     let network = new Network(ns);
     utils.killOthers();
@@ -79,7 +79,7 @@ export async function main(ns) {
                 let minSecurityLevel = ns.getServerMinSecurityLevel(server.name);
                 let maxRam = ns.getServerMaxRam(server.name);
                 let weakenTime = ns.getWeakenTime(server.name);
-                let hackable = ns.getServerRequiredHackingLevel(server.name) <= ns.getHackingLevel();
+
                 let moneyPercent = moneyAvailable / maxMoney;
                 moneyPercent = Number.isNaN(moneyPercent) ? 0 : moneyPercent;
                 // Formats money percent with color
@@ -90,6 +90,7 @@ export async function main(ns) {
                 } else {
                     moneyPercent = UI.styleText(ns.formatPercent(moneyPercent, 2), { color: "yellow", bold: true });
                 }
+
                 let securityPercent = securityLevel / minSecurityLevel;
                 // Formats security percent with color
                 if (securityPercent >= 2) {
@@ -99,6 +100,7 @@ export async function main(ns) {
                 } else {
                     securityPercent = UI.styleText(ns.formatPercent(securityPercent, 2), { color: "yellow", bold: true });
                 }
+
                 // Create visualization of current threads for hacking
                 let threads = "N/A";
                 if (Object.hasOwn(beingHacked, server.name)) {
@@ -110,21 +112,23 @@ export async function main(ns) {
                             (beingHacked[server.name].threads.grow)
                     }
                 }
-                // Get efficiency in percentage
+
+                // Get efficiency (money per thread per second)
                 let efficiency = new Target(server).getEfficiency();
+
                 // Save server data
                 let serverData = [
                     UI.styleText(server.name, { color: "cyan", bold: true }),
+                    network.canBeTarget(server) ? "YES" : "NO",
                     network.canBeUsed(server) ? "YES" : "NO",
-                    hackable ? "YES" : "NO",
-                    Object.hasOwn(beingHacked, server.name) ? "YES" : "NO",
+                    server.name in beingHacked ? "YES" : "NO",
                     threads,
+                    "$" + ns.formatNumber(efficiency * 1000) + "/t/s",
                     ns.formatNumber(maxMoney, 4),
                     moneyPercent,
                     securityPercent,
                     ns.formatRam(maxRam, 0),
                     ns.getServer(server.name).cpuCores,
-                    ns.formatPercent(efficiency),
                     utils.millisecondsToTimeString(weakenTime),
                     efficiency
                 ];
