@@ -22,8 +22,8 @@ export class Network {
         this.reservedRAM = {};
         /** @type {object} */
         this.temporaryReservedRAM = {};
-        /** @type {number} */
-        this.freeNetworkRAM = 0;
+        /** @type {number[]} */
+        this.freeNetworkRAM = [];
         /** @type {object} */
         this.scripts = {
             // Scripts for HWGW strategy
@@ -120,7 +120,7 @@ export class Network {
      */
     resetNetwork(refreshScripts = false) {
         let servers = this.getServers()
-        this.freeNetworkRAM = 0;
+        this.freeNetworkRAM = [];
 
         for (let server of servers) {
             if (refreshScripts)
@@ -136,7 +136,7 @@ export class Network {
                 if (!this.#isAKnownServer(server)) {
                     this.servers.push(server);
                 }
-                this.freeNetworkRAM += this.#getFreeRam(server);
+                this.freeNetworkRAM.push(this.#getFreeRam(server));
             }
 
             // Determine which servers can be targets
@@ -243,15 +243,15 @@ export class Network {
      * Allocate on a pool of servers
      * @param {Target} target target to allocate on servers
      * @param {Server[]} servers pool of servers
-     * @param {number} freePoolRAM free RAM on the pool of servers
+     * @param {number[]} serversFreeRAM free RAM on the pool of servers
      * @param {object} [paramsCalculationFunction=null] function to calculate target params
      * @returns {object} allocation of threads in each server, null if not RAM available
      */
-    #allocate(target, servers, freePoolRAM, paramsCalculationFunction = null) {
+    #allocate(target, servers, serversFreeRAM, paramsCalculationFunction = null) {
         if (!paramsCalculationFunction) {
             return null;
         }
-        let params = paramsCalculationFunction(target, freePoolRAM);
+        let params = paramsCalculationFunction(target, serversFreeRAM);
         if (!params) {
             return null;
         }
@@ -302,19 +302,6 @@ export class Network {
     }
 
     /**
-     * Calculate total free RAM on a pool of servers
-     * @param {Server[]} servers 
-     * @returns {number} total free RAM
-     */
-    #getPoolRam(servers) {
-        let freePoolRAM = 0;
-        for (let server of servers) {
-            freePoolRAM += this.#getFreeRam(server);
-        }
-        return freePoolRAM;
-    }
-
-    /**
      * Allocate target to servers
      * @param {Target} target target to allocate on servers
      * @param {object} [paramsCalculationFunction=null] function to calculate target params
@@ -327,22 +314,21 @@ export class Network {
             let cores = this.ns.getServer(server.name).cpuCores;
             if (!(cores in serversByCores)) {
                 serversByCores[cores] = {
-                    servers: [],
-                    freeRAM: 0
+                    servers: []
                 };
             }
             serversByCores[cores].servers.push(server);
         }
-        for (let cores in serversByCores) {
-            serversByCores[cores].freeRAM = this.#getPoolRam(serversByCores[cores].servers);
-        }
-        let coresList = Object.keys(serversByCores).map((x) => parseInt(x));
 
+        let coresList = Object.keys(serversByCores).map((x) => parseInt(x));
         coresList.sort((a, b) => serversByCores[b].freeRAM - serversByCores[a].freeRAM);
         for (let cores of coresList) {
+            let serversFreeRAM = [];
             let servers = serversByCores[cores].servers;
-            let freePoolRAM = serversByCores[cores].freeRAM;
-            allocation = this.#allocate(target, servers, freePoolRAM, paramsCalculationFunction);
+            for (let server of servers) {
+                serversFreeRAM.push(this.#getFreeRam(server));
+            }
+            allocation = this.#allocate(target, servers, serversFreeRAM, paramsCalculationFunction);
             if (allocation) {
                 this.#commitReservedServerRAM();
                 break;

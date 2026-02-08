@@ -43,12 +43,18 @@ export class Self {
     /**
      * Calculate parameters for self-hack on target
      * @param {Target} target target to hack
-     * @param {number} freePoolRAM free RAM on the pool of servers
+     * @param {number[]} serversFreeRAM free RAM on the pool of servers
      * @returns {object} parameters for self-hack, null if not enough RAM
      */
-    calculateParams(target, freePoolRAM) {
-        let maxNetworkThreads = Math.floor(this.network.freeNetworkRAM / this.network.scripts.self.ram);
-        let maxPoolThreads = Math.floor(freePoolRAM / this.network.scripts.self.ram);
+    calculateParams(target, serversFreeRAM) {
+        let maxNetworkThreads = 0;
+        for (let freeRAM of this.network.freeNetworkRAM) {
+            maxNetworkThreads += Math.floor(freeRAM / this.network.scripts.self.ram);
+        }
+        let maxPoolThreads = 0;
+        for (let freeRAM of serversFreeRAM) {
+            maxPoolThreads += Math.floor(freeRAM / this.network.scripts.self.ram);
+        }
         let ratio = this.ratios[target.name];
         let threads = Math.floor((maxNetworkThreads / maxPoolThreads) * ratio * maxPoolThreads);
         let params = {
