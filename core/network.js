@@ -123,16 +123,12 @@ export class Network {
         this.freeNetworkRAM = [];
 
         for (let server of servers) {
-            if (refreshScripts)
-                this.#killScripts(server);
-
             // Determine which servers can run scripts
-            if (this.ns.hasRootAccess(server.name) &&
-                this.ns.getServerMaxRam(server.name) > 0) {
-
-                if (refreshScripts)
+            if (this.canBeUsed(server)) {
+                if (refreshScripts) {
+                    this.#killScripts(server);
                     this.#copyScripts(server);
-
+                }
                 if (!this.#isAKnownServer(server)) {
                     this.servers.push(server);
                 }
@@ -140,14 +136,9 @@ export class Network {
             }
 
             // Determine which servers can be targets
-            if (this.ns.hasRootAccess(server.name) &&
-                this.ns.getServerMaxMoney(server.name) > 0 &&
-                this.ns.getServerRequiredHackingLevel(server.name) <= this.ns.getHackingLevel()) {
-
-                if (!this.#isAKnownTarget(server)) {
-                    let target = new Target(server);
-                    this.targets.push(target);
-                }
+            if (!this.#isAKnownTarget(server) && this.canBeTarget(server)) {
+                let target = new Target(server);
+                this.targets.push(target);
             }
         }
 
@@ -157,6 +148,27 @@ export class Network {
         this.#enqueueTargets();
         // Share idle RAM
         this.#shareIdleRam();
+    }
+
+    /**
+     * Checks if server can be used for hacking
+     * @param {Server} server 
+     * @returns {boolean}
+     */
+    canBeUsed(server) {
+        return this.ns.hasRootAccess(server.name) &&
+            this.ns.getServerMaxRam(server.name) > 0;
+    }
+
+    /**
+     * Checks if server can be target
+     * @param {Server} server 
+     * @returns {boolean}
+     */
+    canBeTarget(server) {
+        return this.ns.hasRootAccess(server.name) &&
+            this.ns.getServerMaxMoney(server.name) > 0 &&
+            this.ns.getServerRequiredHackingLevel(server.name) <= this.ns.getHackingLevel();
     }
 
     /**

@@ -2,47 +2,23 @@ import { Network } from "core/network";
 import { UI } from "lib/ui";
 import { Utils } from "lib/utils"
 import * as Config from "config/config"
+import { Target } from "models/target";
 
 const FLAGS = [
     ["type", "target"],
     ["loop", false]
 ];
 
-/** @param {NS} ns  */
-function isSelectedType(serverName, type, ns) {
-    let selected = null;
-    switch (type) {
-        case "target":
-            selected = ns.hasRootAccess(serverName) && ns.getServerMaxMoney(serverName) > 0 && ns.getServerRequiredHackingLevel(serverName) <= ns.getHackingLevel();
-            break;
-        case "rooted":
-            selected = ns.hasRootAccess(serverName);
-            break;
-        case "usable":
-            selected = ns.getServer(serverName).purchasedByPlayer || (ns.hasRootAccess(serverName) && ns.getServerMaxRam(serverName) > 0);
-            break;
-        case "purchased":
-            selected = ns.getServer(serverName).purchasedByPlayer;
-            break;
-        case "all":
-            selected = true;
-            break;
-        default:
-            selected = false;
-            break;
-    }
-    return selected;
-}
-
-
 /** @param {NS} ns */
 export async function main(ns) {
-    const header = ["SERVER", "ROOTED", "HACKABLE", "HACKING", "THREADS", "MONEY %", "MONEY MAX", "SEC %", "SEC MIN", "RAM", "CORES", "WEAKEN"];
+    const header = ["SERVER", "USABLE", "HACKABLE", "HACKING", "THREADS", "MONEY %", "MONEY MAX", "SEC %", "RAM", "CORES", "EFFICIENCY", "WEAKEN"];
     let utils = new Utils(ns);
     let network = new Network(ns);
     utils.killOthers();
     let cmd = ns.flags(FLAGS);
     let type = cmd.type;
+
+    // Get threads number of targets being hacked
     while (true) {
         let tableData = [header];
         let servers = network.getServers();
@@ -54,7 +30,7 @@ export async function main(ns) {
         reverseScripts[scripts.grow.path] = "grow";
         reverseScripts[scripts.self.path] = "self";
         for (let server of servers) {
-            if (isSelectedType(server.name, "rooted", ns)) {
+            if (network.canBeTarget(server)) {
                 let processList = ns.ps(server.name);
                 for (let j = 0; j < processList.length; j++) {
                     let process = processList[j];
@@ -80,7 +56,23 @@ export async function main(ns) {
         }
 
         for (let server of servers) {
-            if (isSelectedType(server.name, type, ns)) {
+            let selected = null;
+            switch (type) {
+                case "target":
+                    selected = network.canBeTarget(server);
+                    break;
+                case "usable":
+                    selected = network.canBeUsed(server);
+                    break;
+                case "all":
+                    selected = true;
+                    break;
+                default:
+                    selected = false;
+                    break;
+            }
+            if (selected) {
+                // Get info
                 let maxMoney = ns.getServerMaxMoney(server.name);
                 let moneyAvailable = ns.getServerMoneyAvailable(server.name);
                 let securityLevel = ns.getServerSecurityLevel(server.name);
@@ -89,6 +81,8 @@ export async function main(ns) {
                 let weakenTime = ns.getWeakenTime(server.name);
                 let hackable = ns.getServerRequiredHackingLevel(server.name) <= ns.getHackingLevel();
                 let moneyPercent = moneyAvailable / maxMoney;
+                moneyPercent = Number.isNaN(moneyPercent) ? 0 : moneyPercent;
+                // Formats money percent with color
                 if (moneyPercent == 0) {
                     moneyPercent = UI.styleText(ns.formatPercent(moneyPercent, 2), { color: "red", bold: true });
                 } else if (moneyPercent == 1) {
@@ -97,6 +91,7 @@ export async function main(ns) {
                     moneyPercent = UI.styleText(ns.formatPercent(moneyPercent, 2), { color: "yellow", bold: true });
                 }
                 let securityPercent = securityLevel / minSecurityLevel;
+                // Formats security percent with color
                 if (securityPercent >= 2) {
                     securityPercent = UI.styleText(ns.formatPercent(securityPercent, 2), { color: "red", bold: true });
                 } else if (securityPercent == 1) {
@@ -104,6 +99,7 @@ export async function main(ns) {
                 } else {
                     securityPercent = UI.styleText(ns.formatPercent(securityPercent, 2), { color: "yellow", bold: true });
                 }
+                // Create visualization of current threads for hacking
                 let threads = "N/A";
                 if (Object.hasOwn(beingHacked, server.name)) {
                     if (beingHacked[server.name].threads.self > 0) {
@@ -114,21 +110,23 @@ export async function main(ns) {
                             (beingHacked[server.name].threads.grow)
                     }
                 }
-
+                // Get efficiency in percentage
+                let efficiency = new Target(server).getEfficiency();
+                // Save server data
                 let serverData = [
                     UI.styleText(server.name, { color: "cyan", bold: true }),
-                    ns.hasRootAccess(server.name) ? "YES" : "NO",
+                    network.canBeUsed(server) ? "YES" : "NO",
                     hackable ? "YES" : "NO",
                     Object.hasOwn(beingHacked, server.name) ? "YES" : "NO",
                     threads,
-                    moneyPercent,
                     ns.formatNumber(maxMoney, 4),
+                    moneyPercent,
                     securityPercent,
-                    ns.formatNumber(minSecurityLevel, 4),
                     ns.formatRam(maxRam, 0),
                     ns.getServer(server.name).cpuCores,
+                    ns.formatPercent(efficiency),
                     utils.millisecondsToTimeString(weakenTime),
-                    maxMoney
+                    efficiency
                 ];
                 tableData.push(serverData);
             }
@@ -150,7 +148,7 @@ export async function main(ns) {
 }
 
 export function autocomplete(data, args) {
-    let types = ["target", "rooted", "usable", "purchased", "all"];
+    let types = ["target", "usable", "all"];
     if (args[args.length - 1] == "--type" || (args[args.length - 2] == "--type" && !types.includes(args[args.length - 1])))
         return types;
     return FLAGS.map(x => "--" + x[0]);
