@@ -76,10 +76,11 @@ export async function main(ns) {
                 }
             }
             let repToDonate = "N/A";
+            let favorToDonate = ns.getFavorToDonate();
             if (ns.fileExists("Formulas.exe", "home")) {
-                if (faction.favor < 150) {
+                if (faction.favor < favorToDonate) {
                     let pastReputation = ns.formulas.reputation.calculateFavorToRep(faction.favor);
-                    let targetReputation = ns.formulas.reputation.calculateFavorToRep(150);
+                    let targetReputation = ns.formulas.reputation.calculateFavorToRep(favorToDonate);
                     repToDonate = targetReputation - pastReputation - faction.rep;
                     if (repToDonate < 0) {
                         repToDonate = UI.styleText("RESET", { color: "yellow", bold: true });
