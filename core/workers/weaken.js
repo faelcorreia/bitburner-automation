@@ -1,5 +1,3 @@
-// File: weaken.js
-
 const DEFAULT_TARGET = "n00dles";
 const DEFAULT_DELAY = 0;
 const DEFAULT_PHASE = "weaken";

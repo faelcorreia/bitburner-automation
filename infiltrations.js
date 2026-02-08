@@ -1,13 +1,10 @@
-// File: infiltration.js
-
 import { UI } from "lib/ui";
-
-const HEADER = ["LOC", "CITY", "START SEC", "MAX SEC", "DIFFICULTY", "REP", "CASH", "SOA"];
 
 /** @param {NS} ns */
 export async function main(ns) {
+    const header = ["LOC", "CITY", "START SEC", "MAX SEC", "DIFFICULTY", "REP", "CASH", "SOA"];
     let locations = ns.infiltration.getPossibleLocations();
-    let tableData = [HEADER];
+    let tableData = [header];
     for (let i = 0; i < locations.length; i++) {
         let location = locations[i];
         let infiltration = ns.infiltration.getInfiltration(location.name);

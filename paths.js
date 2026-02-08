@@ -1,5 +1,3 @@
-// File: paths.js
-
 import { Network } from "core/network";
 import { UI } from "lib/ui"
 

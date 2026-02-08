@@ -1,5 +1,3 @@
-// File: server.js
-
 export class Server {
     /**
      * @param {NS} ns 
@@ -12,6 +10,10 @@ export class Server {
         this.path = path;
     }
 
+    /**
+     * Get free RAM on the server
+     * @returns {number}
+     */
     getFreeRAM() {
         let reserved = 0.5;
         if (this.name === "home") {

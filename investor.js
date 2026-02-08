@@ -1,5 +1,3 @@
-// File: investor.js
-
 import { UI } from "lib/ui";
 import { Utils } from "lib/utils";
 

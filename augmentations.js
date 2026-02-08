@@ -1,10 +1,6 @@
 import { SingularityFactions } from "core/singularity/factions";
 import { UI } from "lib/ui";
 import { Utils } from "lib/utils";
-/**
- * 
- * @param {NS} ns 
- */
 
 const FLAGS = [
     ["stat", ["faction_rep"]]

@@ -1,5 +1,3 @@
-// File: script.js
-
 export class Script {
     /** @param {NS} ns */
     constructor(ns, path) {

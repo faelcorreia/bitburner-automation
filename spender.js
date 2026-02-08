@@ -1,5 +1,3 @@
-// File: spender.js
-
 import { PurchasedServers } from "core/purchasedServers";
 import { Hacknet } from "core/hacknet";
 import { Utils } from "lib/utils";

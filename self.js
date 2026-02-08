@@ -1,5 +1,3 @@
-// self.js
-
 import { Self } from "core/self";
 import { Utils } from "lib/utils";
 import { UI } from "lib/ui";

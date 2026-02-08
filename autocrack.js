@@ -1,5 +1,3 @@
-// File: autocrack.js
-
 import { UI } from "lib/ui";
 import { Utils } from "lib/utils";
 import { Autocrack } from "core/autocrack";

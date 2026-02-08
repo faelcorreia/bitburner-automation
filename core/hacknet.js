@@ -1,5 +1,3 @@
-// File: hacknet.js
-
 export class Hacknet {
     constructor(ns, print) {
         this.ns = ns;

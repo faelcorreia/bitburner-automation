@@ -1,5 +1,3 @@
-// File: purchasedServers.js
-
 // Default parameters
 const PURCHASE_SIZE = 32;
 

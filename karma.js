@@ -1,5 +1,3 @@
-// File: karma.js
-
 /** @param {NS} ns */
 export async function main(ns) {
     let karma = ns.heart.break();

@@ -1,5 +1,3 @@
-// File: files.js
-
 import { Network } from "core/network";
 
 /** @param {NS} ns */

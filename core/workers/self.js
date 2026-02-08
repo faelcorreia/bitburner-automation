@@ -1,5 +1,3 @@
-// File: self.js
-
 const DEFAULT_TARGET = "n00dles";
 
 /** @param {NS} ns */

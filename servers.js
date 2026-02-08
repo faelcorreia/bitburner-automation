@@ -1,10 +1,7 @@
-// File: servers.js
-
 import { Network } from "core/network";
 import { UI } from "lib/ui";
 import { Utils } from "lib/utils"
 
-const HEADER = ["SERVER", "ROOTED", "HACKABLE", "HACKING", "THREADS", "MONEY %", "MONEY MAX", "SEC %", "SEC MIN", "RAM", "CORES", "WEAKEN"];
 const LOOP_DELAY = 1000;
 const FLAGS = [
     ["type", "target"],
@@ -40,13 +37,14 @@ function isSelectedType(serverName, type, ns) {
 
 /** @param {NS} ns */
 export async function main(ns) {
+    const header = ["SERVER", "ROOTED", "HACKABLE", "HACKING", "THREADS", "MONEY %", "MONEY MAX", "SEC %", "SEC MIN", "RAM", "CORES", "WEAKEN"];
     let utils = new Utils(ns);
     let network = new Network(ns);
     utils.killOthers();
     let cmd = ns.flags(FLAGS);
     let type = cmd.type;
     while (true) {
-        let tableData = [HEADER];
+        let tableData = [header];
         let servers = network.getServers();
         let beingHacked = {};
         let reverseScripts = {};
