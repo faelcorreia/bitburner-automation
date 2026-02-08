@@ -1,17 +1,14 @@
 import { UI } from "lib/ui";
 import { Utils } from "lib/utils";
 import { Autocrack } from "core/autocrack";
-
-
-// Default delay in seconds to run again
-const LOOP_DELAY = 10;
+import * as Config from "config/config"
 
 /** @param {NS} ns */
 export async function main(ns) {
     ns.tprint(UI.generateBanner(ns, "AUTOCRACK"));
     let utils = new Utils(ns);
     utils.killOthers();
-    
+
     // Argument flags
     let cmd = ns.flags([
         ['loop', false]
@@ -28,6 +25,6 @@ export async function main(ns) {
         if (!loop) {
             break;
         }
-        await ns.sleep(LOOP_DELAY * 1000);
+        await ns.sleep(Config.TASK_INTERVAL);
     }
 }

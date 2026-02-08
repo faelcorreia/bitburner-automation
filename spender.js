@@ -2,11 +2,7 @@ import { PurchasedServers } from "core/purchasedServers";
 import { Hacknet } from "core/hacknet";
 import { Utils } from "lib/utils";
 import { UI } from "lib/ui";
-
-const BUDGET_PERCENTAGE = 1;
-
-// Default delay in minutes to run again
-const LOOP_DELAY = 5;
+import * as Config from "config/config"
 
 const FLAGS = [
     ['loop', false],
@@ -69,7 +65,7 @@ export async function main(ns) {
         }
 
         // Defining budget
-        let budget = currentMoney * BUDGET_PERCENTAGE;
+        let budget = currentMoney * Config.SPENDER_BUDGET_PERCENTAGE;
 
         if (budget > 0) {
             let purchasedServerPercentage = 1;
@@ -104,7 +100,7 @@ export async function main(ns) {
         if (!loop) {
             break;
         }
-        await ns.sleep(LOOP_DELAY * 60 * 1000);
+        await ns.sleep(Config.VISUALIZATION_INTERVAL);
     }
 }
 

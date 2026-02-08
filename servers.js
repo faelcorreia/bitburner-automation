@@ -1,8 +1,8 @@
 import { Network } from "core/network";
 import { UI } from "lib/ui";
 import { Utils } from "lib/utils"
+import * as Config from "config/config"
 
-const LOOP_DELAY = 1000;
 const FLAGS = [
     ["type", "target"],
     ["loop", false]
@@ -145,7 +145,7 @@ export async function main(ns) {
         if (!cmd.loop) {
             break;
         }
-        await ns.sleep(LOOP_DELAY);
+        await ns.sleep(Config.VISUALIZATION_INTERVAL);
     }
 }
 

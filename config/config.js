@@ -1,17 +1,17 @@
 /* -------------------------------------------------------------------------
  * HWGW SETTINGS
  * ------------------------------------------------------------------------- */
-// Default port to sync batch finish
+// Port to sync batch finish
 export const HWGW_SYNC_PORT = 1337;
-// Default interval to use between phases
+// Interval to use between phases
 export const HWGW_INTERVAL = 200;
-// HWGW modes based on actual security and money
+// Modes based on actual security and money
 export const HWGW_MODES = Object.freeze({
     SECURITY: "security",
     MONEY: "money",
     STABLE: "stable"
 });
-// HWGW phases used in HWGW batch strategy
+// Phases used in HWGW batch strategy
 export const HWGW_PHASES = Object.freeze({
     WEAKEN_HACK: "weakenHack",
     WEAKEN_GROW: "weakenGrow",
@@ -22,9 +22,9 @@ export const HWGW_PHASES = Object.freeze({
 export const HWGW_START_HACK_FRACTION = 0.90;
 // Decrease step of hack fraction to fit network
 export const HWGW_HACK_FRACTION_STEP = 0.01;
-// HWGW phases order
+// Phases order
 export const HWGW_PHASES_ORDER = ["hack", "weakenHack", "grow", "weakenGrow"];
-// Useless methods
+// Useless methods on log
 export const HWGW_LOG_DISABLED_METHODS = [
     "exec",
     "scan",
@@ -42,5 +42,23 @@ export const HWGW_LOG_DISABLED_METHODS = [
 /* -------------------------------------------------------------------------
  * SERVER MANAGEMENT
  * ------------------------------------------------------------------------- */
-
+// Server purchased size
 export const SERVER_PURCHASE_SIZE = 32;
+
+/* -------------------------------------------------------------------------
+ * SPENDER
+ * ------------------------------------------------------------------------- */
+// Budget destined for Spender
+export const SPENDER_BUDGET_PERCENTAGE = 1;
+
+/* -------------------------------------------------------------------------
+ * BACKGROUND TASKS
+ * ------------------------------------------------------------------------- */
+// Interval to run task again
+export const TASK_INTERVAL = 60 * 1000;
+
+/* -------------------------------------------------------------------------
+ * VISUALIZATION
+ * ------------------------------------------------------------------------- */
+// Interval to run visualization again
+export const VISUALIZATION_INTERVAL = 1 * 1000;

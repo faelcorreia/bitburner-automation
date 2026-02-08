@@ -1,12 +1,11 @@
 import { SingularityFactions } from "core/singularity/factions";
 import { UI } from "lib/ui";
 import { Utils } from "lib/utils";
+import * as Config from "config/config"
 
 const FLAGS = [
     ["loop", false]
 ];
-
-let LOOP_INTERVAL = 1000;
 
 const COMPANY_SERVERS = {
     "ECorp": "ecorp",
@@ -135,6 +134,6 @@ export async function main(ns) {
         if (!cmd.loop) {
             break;
         }
-        await ns.sleep(LOOP_INTERVAL);
+        await ns.sleep(Config.VISUALIZATION_INTERVAL);
     }
 }
