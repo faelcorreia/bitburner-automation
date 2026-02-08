@@ -1,9 +1,7 @@
-const DEFAULT_TARGET = "n00dles";
-
 /** @param {NS} ns */
 export async function main(ns) {
     let cmd = ns.flags([
-        ["target", DEFAULT_TARGET]
+        ["target", null]
     ])
     let target = cmd.target;
 

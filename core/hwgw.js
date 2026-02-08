@@ -1,44 +1,6 @@
 import { Network } from "core/network";
 import { Target } from "models/target";
-
-// Default interval to use between phases
-const BATCH_INTERVAL = 200;
-// Modes based on actual security and money
-const MODES = Object.freeze({
-    SECURITY: "security",
-    MONEY: "money",
-    STABLE: "stable"
-});
-// Phases used in HWGW batch strategy
-const PHASES = Object.freeze({
-    WEAKEN_HACK: "weakenHack",
-    WEAKEN_GROW: "weakenGrow",
-    HACK: "hack",
-    GROW: "grow"
-});
-// Start hack fraction to use
-const START_HACK_FRACTION = 0.90;
-// Decrease step of hack fraction to fit network
-const HACK_FRACTION_STEP = 0.01;
-
-const LOG_DISABLED_METHODS = [
-    "exec",
-    "scan",
-    "sleep",
-    "getServerMaxRam",
-    "getServerUsedRam",
-    "getServerMaxMoney",
-    "getServerMoneyAvailable",
-    "getServerSecurityLevel",
-    "getServerMinSecurityLevel",
-    "getServerRequiredHackingLevel",
-    "getHackingLevel"
-];
-
-const PHASES_ORDER = ["hack", "weakenHack", "grow", "weakenGrow"];
-
-// Default port to sync batch finish
-const DEFAULT_PORT = 1337;
+import * as Config from "config/config";
 
 export class HWGW {
     /** @param {NS} ns  */
@@ -47,8 +9,8 @@ export class HWGW {
         this.network = new Network(ns, true, true);
 
         // Disable spamming methods on log
-        for (let i in LOG_DISABLED_METHODS) {
-            ns.disableLog(LOG_DISABLED_METHODS[i]);
+        for (let i in Config.HWGW_LOG_DISABLED_METHODS) {
+            ns.disableLog(Config.HWGW_LOG_DISABLED_METHODS[i]);
         };
     }
 
@@ -62,14 +24,14 @@ export class HWGW {
         let allocation = this.network.allocate(target, this.calculateParams.bind(this));
         let attackStarted = false;
         if (allocation) {
-            allocation.sort((a, b) => PHASES_ORDER.indexOf(a.phase) - PHASES_ORDER.indexOf(b.phase));
+            allocation.sort((a, b) => Config.HWGW_PHASES_ORDER.indexOf(a.phase) - Config.HWGW_PHASES_ORDER.indexOf(b.phase));
             let attackId = crypto.randomUUID();
             for (let attack of allocation) {
                 let server = attack.server;
                 let phase = attack.phase;
                 let script = target.params.phases[phase].script;
                 let threads = attack.threads;
-                let args = ["--target", target.name, "--delay", target.params.phases[phase].delay, "--phase", phase, "--port", DEFAULT_PORT, "--id", attackId];
+                let args = ["--target", target.name, "--delay", target.params.phases[phase].delay, "--phase", phase, "--port", Config.HWGW_SYNC_PORT, "--id", attackId];
                 target.params.lastPhaseSize += target.params.lastPhase === phase ? 1 : 0;
 
                 // Exec
@@ -108,13 +70,13 @@ export class HWGW {
     * @return {Promise<void>}
     */
     async deploy() {
-        // Clean all data from the default port
-        this.ns.clearPort(DEFAULT_PORT);
+        // Clean all data from the sync port
+        this.ns.clearPort(Config.HWGW_SYNC_PORT);
         this.attemptAttackAllTargets();
         while (true) {
-            let data = this.ns.readPort(DEFAULT_PORT);
+            let data = this.ns.readPort(Config.HWGW_SYNC_PORT);
             if (data === "NULL PORT DATA") {
-                await this.ns.sleep(BATCH_INTERVAL);
+                await this.ns.sleep(Config.HWGW_INTERVAL);
                 continue;
             }
             let target = this.network.getTarget(data.target);
@@ -122,7 +84,7 @@ export class HWGW {
             // All last phases scheduled finished
             if (target.params.lastPhaseCount === target.params.lastPhaseSize) {
                 // Wait a little bit
-                await this.ns.sleep(BATCH_INTERVAL);
+                await this.ns.sleep(Config.HWGW_INTERVAL);
                 this.network.resetNetwork();
                 this.ns.print("Attack on " + target.name + " stopped");
                 this.network.enqueueTarget(target);
@@ -172,24 +134,24 @@ export class HWGW {
         // Check if prioritize security decrease, money increase or straight up hacking
         if (securityLevel > minSecurityLevel) {
             weakenHackDelay = 0;
-            mode = MODES.SECURITY;
-            lastPhase = PHASES.WEAKEN_HACK;
+            mode = Config.HWGW_MODES.SECURITY;
+            lastPhase = Config.HWGW_PHASES.WEAKEN_HACK;
         } else if (moneyAvailable < maxMoney) {
             weakenGrowDelay = 0;
-            growDelay = (weakenTime - growTime) - BATCH_INTERVAL;
-            mode = MODES.MONEY;
-            lastPhase = PHASES.WEAKEN_GROW;
+            growDelay = (weakenTime - growTime) - Config.HWGW_INTERVAL;
+            mode = Config.HWGW_MODES.MONEY;
+            lastPhase = Config.HWGW_PHASES.WEAKEN_GROW;
         } else {
             weakenHackDelay = 0;
-            hackDelay = (weakenTime - hackTime) - BATCH_INTERVAL;
-            growDelay = (weakenTime - growTime) + BATCH_INTERVAL;
-            weakenGrowDelay = ((growDelay + growTime) - weakenTime) + BATCH_INTERVAL;
-            mode = MODES.STABLE;
-            lastPhase = PHASES.WEAKEN_GROW;
+            hackDelay = (weakenTime - hackTime) - Config.HWGW_INTERVAL;
+            growDelay = (weakenTime - growTime) + Config.HWGW_INTERVAL;
+            weakenGrowDelay = ((growDelay + growTime) - weakenTime) + Config.HWGW_INTERVAL;
+            mode = Config.HWGW_MODES.STABLE;
+            lastPhase = Config.HWGW_PHASES.WEAKEN_GROW;
         }
 
         // Security mode: all threads to weaken
-        if (mode === MODES.SECURITY) {
+        if (mode === Config.HWGW_MODES.SECURITY) {
             let maximumThreads = this.getMaximumThreads(serversFreeRAM, this.network.scripts.weaken.ram);
             // Not enough threads for strategy
             if (maximumThreads <= 0) {
@@ -204,7 +166,7 @@ export class HWGW {
         }
 
         // Money mode: most threads to grow, with security fixed with weaken
-        else if (mode === MODES.MONEY) {
+        else if (mode === Config.HWGW_MODES.MONEY) {
             let maxRAM = Math.max(this.network.scripts.grow.ram, this.network.scripts.weaken.ram);
             let maximumThreads = this.getMaximumThreads(serversFreeRAM, maxRAM);
             let ratioGrowWeaken = this.ns.weakenAnalyze(1) / this.ns.growthAnalyzeSecurity(1);
@@ -232,7 +194,7 @@ export class HWGW {
         // Stable mode: balance to keep security and money stable while hacking
         else {
             let found = false;
-            let hackFraction = START_HACK_FRACTION;
+            let hackFraction = Config.HWGW_START_HACK_FRACTION;
             let maxRAM = Math.max(this.network.scripts.grow.ram, this.network.scripts.weaken.ram, this.network.scripts.hack.ram);
             let maximumThreads = this.getMaximumThreads(serversFreeRAM, maxRAM);
             // Try to get the largest quantity possible
@@ -253,7 +215,7 @@ export class HWGW {
                     found = true;
                     break;
                 }
-                hackFraction -= HACK_FRACTION_STEP;
+                hackFraction -= Config.HWGW_HACK_FRACTION_STEP;
             }
             if (!found) {
                 return null;

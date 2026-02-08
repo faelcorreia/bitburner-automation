@@ -1,15 +1,10 @@
-const DEFAULT_TARGET = "n00dles";
-const DEFAULT_DELAY = 0;
-const DEFAULT_PHASE = "weaken";
-const DEFAULT_PORT = 1337;
-
 /** @param {NS} ns */
 export async function main(ns) {
     let cmd = ns.flags([
-        ["target", DEFAULT_TARGET],
-        ["delay", DEFAULT_DELAY],
-        ["phase", DEFAULT_PHASE],
-        ["port", DEFAULT_PORT],
+        ["target", null],
+        ["delay", 0],
+        ["phase", null],
+        ["port", 0],
         ["id", null]
     ]);
 
