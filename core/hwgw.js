@@ -99,12 +99,12 @@ export class HWGW {
      * @param {number} threadRAM 
      * @returns {number}
      */
-    getMaximumThreads(serversFreeRAM, threadRAM) {
-        let maximumThreads = 0;
+    getMaxThreads(serversFreeRAM, threadRAM) {
+        let maxThreads = 0;
         for (let freeRAM of serversFreeRAM) {
-            maximumThreads += Math.floor(freeRAM / threadRAM);
+            maxThreads += Math.floor(freeRAM / threadRAM);
         }
-        return maximumThreads;
+        return maxThreads;
     }
 
     /** Calculate how many threads for the strategy
@@ -153,29 +153,29 @@ export class HWGW {
 
         // Security mode: all threads to weaken
         if (mode === Config.HWGW_MODES.SECURITY) {
-            let maximumThreads = this.getMaximumThreads(serversFreeRAM, this.network.scripts.weaken.ram);
+            let maxThreads = this.getMaxThreads(serversFreeRAM, this.network.scripts.weaken.ram);
             // Not enough threads for strategy
-            if (maximumThreads <= 0) {
+            if (maxThreads <= 0) {
                 return null;
             }
             // Needed threads for maximum security decrease
             let neededThreads = Math.ceil((securityLevel - minSecurityLevel) / this.ns.weakenAnalyze(1, cores));
             weakenHackThreads = neededThreads;
-            if (maximumThreads < neededThreads) {
-                weakenHackThreads = maximumThreads;
+            if (maxThreads < neededThreads) {
+                weakenHackThreads = maxThreads;
             }
         }
 
         // Money mode: most threads to grow, with security fixed with weaken
         else if (mode === Config.HWGW_MODES.MONEY) {
             let maxRAM = Math.max(this.network.scripts.grow.ram, this.network.scripts.weaken.ram);
-            let maximumThreads = this.getMaximumThreads(serversFreeRAM, maxRAM);
+            let maxThreads = this.getMaxThreads(serversFreeRAM, maxRAM);
             let ratioGrowWeaken = this.ns.weakenAnalyze(1, cores) / this.ns.growthAnalyzeSecurity(1, null, cores);
             let growPerBlock = Math.floor(ratioGrowWeaken);
             let cycleThreads = growPerBlock + 1;
-            let maximumBlocks = Math.floor(maximumThreads / cycleThreads);
+            let maxBlocks = Math.floor(maxThreads / cycleThreads);
             // Not enough blocks for strategy
-            if (maximumBlocks <= 0) {
+            if (maxBlocks <= 0) {
                 return null;
             }
             let multiplier = maxMoney / (moneyAvailable === 0 ? 1 : moneyAvailable);
@@ -186,9 +186,9 @@ export class HWGW {
             growThreads = neededGrowThreads;
             weakenGrowThreads = neededBlocks;
             let totalThreads = growThreads + weakenGrowThreads;
-            if (totalThreads > maximumThreads) {
-                growThreads = maximumBlocks * growPerBlock;
-                weakenGrowThreads = maximumBlocks;
+            if (totalThreads > maxThreads) {
+                growThreads = maxBlocks * growPerBlock;
+                weakenGrowThreads = maxBlocks;
             }
         }
 
@@ -196,7 +196,7 @@ export class HWGW {
         else {
             let found = false;
             let maxRAM = Math.max(this.network.scripts.grow.ram, this.network.scripts.weaken.ram, this.network.scripts.hack.ram);
-            let maximumThreads = this.getMaximumThreads(serversFreeRAM, maxRAM);
+            let maxThreads = this.getMaxThreads(serversFreeRAM, maxRAM);
             let tmpHackThreads = 0;
             let minHackThreads = 1;
             let maxHackThreads = Math.max(1, Math.floor(Config.HWGW_MAX_HACK_FRACTION / this.ns.hackAnalyze(target.name)));
@@ -210,7 +210,7 @@ export class HWGW {
 
                 let totalThreads = tmpHackThreads + tmpGrowThreads + tmpWeakenHackThreads + tmpWeakenGrowThreads;
 
-                if (totalThreads < maximumThreads) {
+                if (totalThreads < maxThreads) {
                     hackThreads = tmpHackThreads;
                     weakenHackThreads = tmpWeakenHackThreads
                     growThreads = tmpGrowThreads;

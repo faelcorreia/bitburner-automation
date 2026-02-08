@@ -269,12 +269,12 @@ export class Network {
             notScheduledThreads += phaseThreads;
             for (let server of servers) {
                 // Try to schedule maximum threads on the current server
-                let maximumThreads = Math.floor(this.#getFreeRam(server) / params.phases[phase].script.ram);
+                let maxThreads = Math.floor(this.#getFreeRam(server) / params.phases[phase].script.ram);
                 let scheduledThreads = 0;
-                if (maximumThreads > 0) {
+                if (maxThreads > 0) {
                     scheduledThreads = phaseThreads;
-                    if (maximumThreads < phaseThreads) {
-                        scheduledThreads = maximumThreads
+                    if (maxThreads < phaseThreads) {
+                        scheduledThreads = maxThreads
                     }
                 } else {
                     continue;
