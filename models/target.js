@@ -12,7 +12,7 @@ export class Target extends Server {
     }
 
     /**
-     * Get efficiency of hacking the target in HWGW mode
+     * Get efficiency of hacking the target in HWGW mode (money per thread per second)
      * @returns {number}
      */
     getEfficiency() {
