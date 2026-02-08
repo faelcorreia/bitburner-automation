@@ -314,14 +314,16 @@ export class Network {
             let cores = this.ns.getServer(server.name).cpuCores;
             if (!(cores in serversByCores)) {
                 serversByCores[cores] = {
-                    servers: []
+                    servers: [],
+                    freePoolRAM: 0
                 };
             }
             serversByCores[cores].servers.push(server);
+            serversByCores[cores].freePoolRAM += this.#getFreeRam(server);
         }
 
         let coresList = Object.keys(serversByCores).map((x) => parseInt(x));
-        coresList.sort((a, b) => serversByCores[b].freeRAM - serversByCores[a].freeRAM);
+        coresList.sort((a, b) => serversByCores[b].freePoolRAM - serversByCores[a].freePoolRAM);
         for (let cores of coresList) {
             let serversFreeRAM = [];
             let servers = serversByCores[cores].servers;
