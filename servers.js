@@ -42,8 +42,8 @@ export async function main(ns) {
         }
         tableData.push([
             "",
-            ns.formatRam(totalRAM, 0),
-            totalCores,
+            UI.styleText(ns.formatRam(totalRAM, 0), { bold: true }),
+            UI.styleText(totalCores, { bold: true }),
             "",
             Number.POSITIVE_INFINITY
         ])

@@ -10,7 +10,7 @@ const FLAGS = [
 
 /** @param {NS} ns */
 export async function main(ns) {
-    const header = ["TARGET", "ATTACKING", "THREADS", "EFFICIENCY", "MONEY MAX", "MONEY %", "SEC %", "WEAKEN"];
+    const header = ["TARGET", "ATTACKING", "THREADS", "EFFICIENCY", "MONEY MAX", "MONEY %", "SEC %", "BATCH TIME"];
     let utils = new Utils(ns);
     let network = new Network(ns);
     utils.killOthers();
@@ -109,7 +109,7 @@ export async function main(ns) {
                     ns.formatNumber(maxMoney, 4),
                     moneyPercent,
                     securityPercent,
-                    utils.millisecondsToTimeString(weakenTime),
+                    utils.millisecondsToTimeString(weakenTime + (Config.HWGW_INTERVAL * 2)),
                     efficiency
                 ];
                 tableData.push(serverData);
@@ -139,8 +139,8 @@ export async function main(ns) {
         tableData.push([
             "",
             "",
-            totalThreads,
-            "$" + ns.formatNumber(totalEfficiency * 1000) + "/s",
+            UI.styleText(totalThreads, { bold: true }),
+            UI.styleText("$" + ns.formatNumber(totalEfficiency * 1000) + "/s", { bold: true }),
             "",
             "",
             "",
