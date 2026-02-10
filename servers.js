@@ -54,7 +54,7 @@ export async function main(ns) {
                 }
             }
         }
-
+        let totalEfficiency = 0;
         for (let server of servers) {
             let selected = null;
             switch (type) {
@@ -101,6 +101,9 @@ export async function main(ns) {
                     securityPercent = UI.styleText(ns.formatPercent(securityPercent, 2), { color: "yellow", bold: true });
                 }
 
+                // Get efficiency (money per thread per second)
+                let efficiency = new Target(server).getEfficiency();
+
                 // Create visualization of current threads for hacking
                 let threads = "N/A";
                 if (Object.hasOwn(beingHacked, server.name)) {
@@ -110,11 +113,9 @@ export async function main(ns) {
                         threads = (beingHacked[server.name].threads.hack) + "/" +
                             (beingHacked[server.name].threads.weaken) + "/" +
                             (beingHacked[server.name].threads.grow)
+                        totalEfficiency += efficiency * beingHacked[server.name].threads.hack;
                     }
                 }
-
-                // Get efficiency (money per thread per second)
-                let efficiency = new Target(server).getEfficiency();
 
                 // Save server data
                 let serverData = [
@@ -135,6 +136,42 @@ export async function main(ns) {
                 tableData.push(serverData);
             }
         }
+        // Shows total threads
+        let totalThreads = "N/A"
+        let totalSelfThreads = 0;
+        let totalHackThreads = 0;
+        let totalGrowThreads = 0;
+        let totalWeakenThreads = 0;
+        for (let serverName in beingHacked) {
+            totalSelfThreads += beingHacked[serverName].threads.self;
+            totalHackThreads += beingHacked[serverName].threads.hack;
+            totalWeakenThreads += beingHacked[serverName].threads.weaken;
+            totalGrowThreads += beingHacked[serverName].threads.grow;
+        }
+
+
+        if (totalSelfThreads > 0) {
+            totalThreads = totalSelfThreads.toString();
+        } else {
+            totalThreads = totalHackThreads + "/" +
+                totalWeakenThreads + "/" +
+                totalGrowThreads;
+        }
+
+        tableData.push([
+            "",
+            "",
+            "",
+            "",
+            totalThreads,
+            "$" + ns.formatNumber(totalEfficiency * 1000) + "/s",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+        ])
         if (tableData.length > 1) {
             tableData = utils.sortTableByColumn(tableData, tableData[1].length - 1, (a, b) => b - a); // Sort by MAX MONEY descending
             let tableView = UI.generateTableView(tableData);

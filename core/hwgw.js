@@ -12,6 +12,8 @@ export class HWGW {
         for (let i in Config.HWGW_LOG_DISABLED_METHODS) {
             ns.disableLog(Config.HWGW_LOG_DISABLED_METHODS[i]);
         };
+        // Debug object to detect unsynced batches
+        this.debug = {};
     }
 
     /**
@@ -26,13 +28,34 @@ export class HWGW {
         if (allocation) {
             allocation.sort((a, b) => Config.HWGW_PHASES_ORDER.indexOf(a.phase) - Config.HWGW_PHASES_ORDER.indexOf(b.phase));
             let attackId = crypto.randomUUID();
+            this.debug[attackId] = {
+                target: target.name,
+                unsyncedPhases: new Set()
+            };
             for (let attack of allocation) {
                 let server = attack.server;
                 let phase = attack.phase;
                 let script = target.params.phases[phase].script;
                 let threads = attack.threads;
-                let args = ["--target", target.name, "--delay", target.params.phases[phase].delay, "--phase", phase, "--port", Config.HWGW_SYNC_PORT, "--id", attackId];
+                let args = [
+                    "--target", target.name,
+                    "--delay", target.params.phases[phase].delay,
+                    "--phase", phase,
+                    "--port", Config.HWGW_SYNC_PORT,
+                    "--attackId", attackId,
+                    "--threads", threads
+                ];
                 target.params.lastPhaseSize += target.params.lastPhase === phase ? 1 : 0;
+                if (!(phase in this.debug[attackId])) {
+                    this.debug[attackId][phase] = {
+                        expectedTime: target.params.phases[phase].expectedTime + target.params.phases[phase].delay,
+                        expectedRet: target.params.phases[phase].expectedRet,
+                        actualTime: [],
+                        actualRet: [],
+                        processes: 0
+                    };
+                }
+                this.debug[attackId][phase].processes += 1;
 
                 // Exec
                 this.network.deployScript(script, server, target, threads, ...args);
@@ -81,13 +104,41 @@ export class HWGW {
             }
             let target = this.network.getTarget(data.target);
             target.params.lastPhaseCount += data.phase === target.params.lastPhase ? 1 : 0;
+
+            let debug = this.debug[data.attackId];
+            debug[data.phase].actualTime.push(data.time);
+            debug[data.phase].actualRet.push(data.ret);
+
+            let difference = Math.abs(debug[data.phase].expectedTime - data.time);
+            if (difference > 100) {
+                debug.unsyncedPhases.add(data.phase)
+            }
             // All last phases scheduled finished
             if (target.params.lastPhaseCount === target.params.lastPhaseSize) {
                 // Wait a little bit
                 await this.ns.sleep(Config.HWGW_INTERVAL);
+                // Shows unsynced batches on console
+                if (debug.unsyncedPhases.size > 0) {
+                    console.log("Unsynced:");
+                    console.log(debug);
+                }
+                // Shows stable batches with low money or high security
+                if (target.params.mode === Config.HWGW_MODES.STABLE) {
+                    if (this.ns.getServerSecurityLevel(target.name) > this.ns.getServerMinSecurityLevel(target.name)) {
+                        console.log("Insufficient stable mode: High security: ");
+                        console.log(debug);
+                    }
+                    if (this.ns.getServerMoneyAvailable(target.name) < this.ns.getServerMaxMoney(target.name)) {
+                        console.log("Insufficient stable mode: Low money: ");
+                        console.log(debug);
+                    }
+                }
+                delete this.debug[data.attackId];
                 this.network.resetNetwork();
                 this.ns.print("Attack on " + target.name + " stopped");
-                this.network.enqueueTarget(target);
+                if (!this.attemptAttackTarget(target)) {
+                    this.network.enqueueTarget(target);
+                }
                 this.attemptAttackAllTargets();
             }
         }
@@ -131,6 +182,9 @@ export class HWGW {
         let weakenHackThreads = 0;
         let growThreads = 0;
         let weakenGrowThreads = 0;
+        let expectedHack = this.ns.hackAnalyze(target.name);
+        let expectedWeaken = this.ns.weakenAnalyze(1, cores);
+        let expectedGrow = 0;
 
         // Check if prioritize security decrease, money increase or straight up hacking
         if (securityLevel > minSecurityLevel) {
@@ -159,7 +213,7 @@ export class HWGW {
                 return null;
             }
             // Needed threads for maximum security decrease
-            let neededThreads = Math.ceil((securityLevel - minSecurityLevel) / this.ns.weakenAnalyze(1, cores));
+            let neededThreads = Math.ceil((securityLevel - minSecurityLevel) / expectedWeaken);
             weakenHackThreads = neededThreads;
             if (maxThreads < neededThreads) {
                 weakenHackThreads = maxThreads;
@@ -170,7 +224,7 @@ export class HWGW {
         else if (mode === Config.HWGW_MODES.MONEY) {
             let maxRAM = Math.max(this.network.scripts.grow.ram, this.network.scripts.weaken.ram);
             let maxThreads = this.getMaxThreads(serversFreeRAM, maxRAM);
-            let ratioGrowWeaken = this.ns.weakenAnalyze(1, cores) / this.ns.growthAnalyzeSecurity(1, null, cores);
+            let ratioGrowWeaken = expectedWeaken / this.ns.growthAnalyzeSecurity(1, null, cores);
             let growPerBlock = Math.floor(ratioGrowWeaken);
             let cycleThreads = growPerBlock + 1;
             let maxBlocks = Math.floor(maxThreads / cycleThreads);
@@ -194,27 +248,30 @@ export class HWGW {
 
         // Stable mode: balance to keep security and money stable while hacking
         else {
+            // Get the maximum number of grow threads as it needs to run in one server
+            let maxGrowThreads = Math.floor(Math.max(...serversFreeRAM) / this.network.scripts.grow.ram);
+            // Flag that shows if a valid solution was found
             let found = false;
             let maxRAM = Math.max(this.network.scripts.grow.ram, this.network.scripts.weaken.ram, this.network.scripts.hack.ram);
             let maxThreads = this.getMaxThreads(serversFreeRAM, maxRAM);
             let tmpHackThreads = 0;
             let minHackThreads = 1;
-            let maxHackThreads = Math.max(1, Math.floor(Config.HWGW_MAX_HACK_FRACTION / this.ns.hackAnalyze(target.name)));
+            let maxHackThreads = Math.max(1, Math.floor(Config.HWGW_MAX_HACK_FRACTION / expectedHack));
             // Try to get the largest quantity possible
             while (minHackThreads <= maxHackThreads) {
                 tmpHackThreads = Math.floor((minHackThreads + maxHackThreads) / 2);
-                let growFactor = 1 / (1 - (tmpHackThreads * this.ns.hackAnalyze(target.name)));
-                let tmpWeakenHackThreads = Math.ceil(this.ns.hackAnalyzeSecurity(tmpHackThreads) / this.ns.weakenAnalyze(1, cores));
+                let growFactor = 1 / (1 - (tmpHackThreads * expectedHack));
+                let tmpWeakenHackThreads = Math.ceil(this.ns.hackAnalyzeSecurity(tmpHackThreads) / expectedWeaken);
                 let tmpGrowThreads = Math.ceil(this.ns.growthAnalyze(target.name, growFactor));
-                let tmpWeakenGrowThreads = Math.ceil(this.ns.growthAnalyzeSecurity(tmpGrowThreads, null, cores) / this.ns.weakenAnalyze(1, cores));
+                let tmpWeakenGrowThreads = Math.ceil(this.ns.growthAnalyzeSecurity(tmpGrowThreads, null, cores) / expectedWeaken);
 
-                let totalThreads = tmpHackThreads + tmpGrowThreads + tmpWeakenHackThreads + tmpWeakenGrowThreads;
-
-                if (totalThreads < maxThreads) {
+                let tmpTotalThreads = tmpHackThreads + tmpGrowThreads + tmpWeakenHackThreads + tmpWeakenGrowThreads;
+                if (tmpTotalThreads < maxThreads && tmpGrowThreads < maxGrowThreads) {
                     hackThreads = tmpHackThreads;
                     weakenHackThreads = tmpWeakenHackThreads
                     growThreads = tmpGrowThreads;
                     weakenGrowThreads = tmpWeakenGrowThreads;
+                    expectedGrow = growFactor;
                     found = true;
                     minHackThreads = tmpHackThreads + 1;
                 } else {
@@ -232,22 +289,33 @@ export class HWGW {
                 weakenHack: {
                     delay: weakenHackDelay,
                     threads: weakenHackThreads,
-                    script: this.network.scripts.weaken
+                    runInOneServer: false,
+                    script: this.network.scripts.weaken,
+                    expectedTime: weakenTime,
+                    expectedRet: expectedWeaken * weakenHackThreads
                 },
                 hack: {
                     delay: hackDelay,
                     threads: hackThreads,
-                    script: this.network.scripts.hack
+                    script: this.network.scripts.hack,
+                    expectedTime: hackTime,
+                    expectedRet: expectedHack * hackThreads * moneyAvailable
                 },
                 grow: {
                     delay: growDelay,
                     threads: growThreads,
-                    script: this.network.scripts.grow
+                    runInOneServer: true,
+                    script: this.network.scripts.grow,
+                    expectedTime: growTime,
+                    expectedRet: expectedGrow,
                 },
                 weakenGrow: {
                     delay: weakenGrowDelay,
                     threads: weakenGrowThreads,
-                    script: this.network.scripts.weaken
+                    runInOneServer: true,
+                    script: this.network.scripts.weaken,
+                    expectedTime: weakenTime,
+                    expectedRet: expectedWeaken * weakenGrowThreads
                 }
             },
             lastPhase: lastPhase,

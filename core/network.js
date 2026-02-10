@@ -272,9 +272,18 @@ export class Network {
         let allocation = [];
         let notScheduledThreads = 0;
         // Sort phases by RAM, descending
-        let phases = Object.keys(params.phases).sort((a, b) => params.phases[b].script.ram - params.phases[a].script.ram);
+        let phases = Object.keys(params.phases).sort((a, b) => {
+            if (params.phases[a].runInOneServer && !params.phases[b].runInOneServer) {
+                return -1;
+            } else if (!params.phases[a].runInOneServer && params.phases[b].runInOneServer) {
+                return 1;
+            } else {
+                params.phases[b].script.ram - params.phases[a].script.ram
+            }
+        });
         for (let phase of phases) {
             let phaseThreads = params.phases[phase].threads;
+            let runPhaseInOneServer = params.phases[phase].runInOneServer;
             if (phaseThreads == 0) {
                 continue;
             }
@@ -282,6 +291,11 @@ export class Network {
             for (let server of servers) {
                 // Try to schedule maximum threads on the current server
                 let maxThreads = Math.floor(this.#getFreeRam(server) / params.phases[phase].script.ram);
+                // If run in one server, needs to have enough RAM for all threads
+                if (runPhaseInOneServer && maxThreads < phaseThreads) {
+                    continue;
+                }
+                // Otherwise, continue to schedule in multiple servers
                 let scheduledThreads = 0;
                 if (maxThreads > 0) {
                     scheduledThreads = phaseThreads;

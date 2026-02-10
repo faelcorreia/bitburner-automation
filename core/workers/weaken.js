@@ -5,18 +5,21 @@ export async function main(ns) {
         ["delay", 0],
         ["phase", null],
         ["port", 0],
-        ["id", null]
+        ["attackId", null],
+        ["threads", 0]
     ]);
 
     let start = Date.now();
-    await ns.weaken(cmd.target, { additionalMsec: cmd.delay });
+    let ret = await ns.weaken(cmd.target, { additionalMsec: cmd.delay });
     let end = Date.now();
 
     let data = {
+        attackId: cmd.attackId,
         target: cmd.target,
         phase: cmd.phase,
-        id: cmd.id,
-        time: end - start
+        time: end - start,
+        threads: cmd.threads,
+        ret: ret
     }
     let written = false;
     while (!written) {
