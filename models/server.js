@@ -17,7 +17,7 @@ export class Server {
      * @returns {number}
      */
     getFreeRAM() {
-        let reserved = 0.5;
+        let reserved = 0;
         if (this.name === "home") {
             reserved = Config.RESERVED_HOME_RAM;
         }
