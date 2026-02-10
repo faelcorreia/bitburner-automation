@@ -60,3 +60,23 @@ export const TASK_INTERVAL = 60 * 1000;
  * ------------------------------------------------------------------------- */
 // Interval to run visualization again
 export const VISUALIZATION_INTERVAL = 1 * 1000;
+
+/* -------------------------------------------------------------------------
+ * SERVER
+ * ------------------------------------------------------------------------- */
+// Reserved RAM on home server
+export const RESERVED_HOME_RAM = 128;
+
+/* -------------------------------------------------------------------------
+ * CORPORATION
+ * ------------------------------------------------------------------------- */
+// Interval to run visualization again
+export const CORPORATION_NAME = "Rask Inc.";
+// Corporation cost to create ($150b)
+export const CORPORATION_COST = 150e9;
+// First agriculture division name
+export const AGRO_DIVISION_NAME = "Rask Agro";
+// First chemical division name
+export const CHEM_DIVISION_NAME = "Rask Chem";
+// Percentage when warehouse will be upgraded
+export const WAREHOUSE_OCCUPATION = 0.9;

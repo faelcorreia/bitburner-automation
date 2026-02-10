@@ -1,3 +1,5 @@
+import * as Config from "config/config"
+
 export class Server {
     /**
      * @param {NS} ns 
@@ -17,7 +19,7 @@ export class Server {
     getFreeRAM() {
         let reserved = 0.5;
         if (this.name === "home") {
-            reserved = 64; // Leave 64 GB on Home
+            reserved = Config.RESERVED_HOME_RAM;
         }
         let freeRAM = this.ns.getServerMaxRam(this.name) - ((this.ns.getServerUsedRam(this.name) + reserved));
         freeRAM = Math.max(freeRAM, 0)
