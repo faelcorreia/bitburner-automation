@@ -19,11 +19,9 @@ export async function main(ns) {
         let funds = ns.corporation.getCorporation().funds;
         let cost = ns.corporation.getUpgradeWarehouseCost(cmd.divisionName, cityName);
         let warehouse = ns.corporation.getWarehouse(cmd.divisionName, cityName);
-        if (warehouse.sizeUsed / warehouse.size > Config.WAREHOUSE_OCCUPATION && cost < funds) {
-            if (ns.corporation.getWarehouse(cmd.divisionName, cityName).level < cmd.max) {
-                ns.corporation.upgradeWarehouse(cmd.divisionName, cityName);
-                ns.print("Upgraded warehouses in " + cityName);
-            }
+        if (warehouse.level < cmd.max && cost < funds) {
+            ns.corporation.upgradeWarehouse(cmd.divisionName, cityName);
+            ns.print("Upgraded warehouses in " + cityName)
         }
     }
 }

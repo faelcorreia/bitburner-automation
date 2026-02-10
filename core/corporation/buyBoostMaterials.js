@@ -121,8 +121,8 @@ export async function main(ns) {
             totalAmount += result[material.name];
         }
 
-        // 30% of revenue per second (for all cities)
-        let budget = corporation.revenue * 0.3 / 6;
+        // 50% of revenue per second (for all cities and divisions)
+        let budget = (corporation.revenue * 0.5) / (6 * ns.corporation.getCorporation().divisions.length);
 
         for (let material of boostMaterials) {
             let materialData = ns.corporation.getMaterialData(material.name);
