@@ -224,8 +224,12 @@ export class HWGW {
         else if (mode === Config.HWGW_MODES.MONEY) {
             let maxRAM = Math.max(this.network.scripts.grow.ram, this.network.scripts.weaken.ram);
             let maxThreads = this.getMaxThreads(serversFreeRAM, maxRAM);
+            // Get the maximum number of grow threads as it needs to run in one server
+            let maxGrowThreads = Math.floor(Math.max(...serversFreeRAM) / this.network.scripts.grow.ram);
+
             let ratioGrowWeaken = expectedWeaken / this.ns.growthAnalyzeSecurity(1, null, cores);
             let growPerBlock = Math.floor(ratioGrowWeaken);
+
             let cycleThreads = growPerBlock + 1;
             let maxBlocks = Math.floor(maxThreads / cycleThreads);
             // Not enough blocks for strategy
@@ -234,15 +238,13 @@ export class HWGW {
             }
             let multiplier = maxMoney / (moneyAvailable === 0 ? 1 : moneyAvailable);
             let neededGrowThreads = Math.ceil(this.ns.growthAnalyze(target.name, multiplier));
-            // Needed blocks for maximum money increase
-            let neededBlocks = Math.ceil(neededGrowThreads / growPerBlock)
+            let neededWeakenGrowThreads = Math.ceil(neededGrowThreads / growPerBlock)
 
             growThreads = neededGrowThreads;
-            weakenGrowThreads = neededBlocks;
-            let totalThreads = growThreads + weakenGrowThreads;
-            if (totalThreads > maxThreads) {
-                growThreads = maxBlocks * growPerBlock;
-                weakenGrowThreads = maxBlocks;
+            weakenGrowThreads = neededWeakenGrowThreads;
+            if (neededGrowThreads > maxGrowThreads) {
+                growThreads = maxGrowThreads;
+                weakenGrowThreads = Math.ceil(maxGrowThreads / growPerBlock);
             }
         }
 
@@ -297,6 +299,7 @@ export class HWGW {
                 hack: {
                     delay: hackDelay,
                     threads: hackThreads,
+                    runInOneServer: false,
                     script: this.network.scripts.hack,
                     expectedTime: hackTime,
                     expectedRet: expectedHack * hackThreads * moneyAvailable
@@ -312,7 +315,7 @@ export class HWGW {
                 weakenGrow: {
                     delay: weakenGrowDelay,
                     threads: weakenGrowThreads,
-                    runInOneServer: true,
+                    runInOneServer: false,
                     script: this.network.scripts.weaken,
                     expectedTime: weakenTime,
                     expectedRet: expectedWeaken * weakenGrowThreads
