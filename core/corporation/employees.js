@@ -99,12 +99,12 @@ class EmployeesManager extends Division {
      */
     manageEmployeesHappiness(cityName) {
         let office = this.ns.corporation.getOffice(this.division.name, cityName);
-        if (office.avgMorale * 0.9 < office.maxMorale) {
+        if (office.avgMorale < office.maxMorale * 0.9) {
             let partyMult = office.maxMorale / office.avgMorale;
             let costPerEmployee = (partyMult * 1e7) - 1;
             this.ns.corporation.throwParty(this.division.name, cityName, costPerEmployee);
         }
-        if (office.avgEnergy * 0.9 < office.maxEnergy) {
+        if (office.maxEnergy - 2 === office.avgEnergy) {
             this.ns.corporation.buyTea(this.division.name, cityName);
         }
     }

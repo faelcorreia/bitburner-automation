@@ -173,14 +173,15 @@ export async function main(ns) {
     // Focus on first division
     let agroDivision = await corporationManager.createDivision("Agriculture");
 
-    let round = 1;
     let maxEmployees = 4;
     let maxAdverts = 3;
     let maxWarehouse = 4;
     let maxResearchPoints = 55;
     while (true) {
-        // Checks if round 2
-        if (ns.corporation.hasUnlock("Export")) {
+        let offer = ns.corporation.getInvestmentOffer();
+        let round = offer.round;
+        // Changes for round 2
+        if (round == 2) {
             round = 2;
             maxEmployees = 8;
             maxAdverts = 8;
@@ -188,10 +189,9 @@ export async function main(ns) {
             maxResearchPoints = 700;
             let maxSupportWarehouse = 5;
             let maxSupportResearchPoints = 390;
-            let maxSupportEmployees = 3;
-
+            
             let chemicalDivision = await corporationManager.createDivision("Chemical");
-            await corporationManager.manageDivision(chemicalDivision.name, "Chemical", maxSupportEmployees, maxSupportResearchPoints, maxSupportWarehouse, true);
+            await corporationManager.manageDivision(chemicalDivision.name, maxSupportResearchPoints, maxSupportWarehouse, true);
 
             await corporationManager.setExportRoute(chemicalDivision.name, agroDivision.name, "Chemicals");
         }
@@ -199,15 +199,16 @@ export async function main(ns) {
         if (ns.corporation.getUpgradeLevel("Wilson Analytics") > 0) {
             maxAdverts = 10;
             maxWarehouse = 40;
+            maxResearchPoints = 5000;
             let tobaccoDivision = await corporationManager.createDivision("Tobacco");
-            await corporationManager.manageDivision(tobaccoDivision.name, "Tobacco", maxEmployees, maxResearchPoints, maxWarehouse, false);
+            await corporationManager.manageDivision(tobaccoDivision.name, maxResearchPoints, maxWarehouse, false);
 
             await corporationManager.setExportRoute(agroDivision.name, tobaccoDivision.name, "Plants");
 
             await corporationManager.manageUpgrades(["Wilson Analytics"], 0.1);
             await corporationManager.hireAdverts(tobaccoDivision.name);
         }
-        await corporationManager.manageDivision(agroDivision.name, "Agriculture", maxEmployees, maxResearchPoints, maxWarehouse, false);
+        await corporationManager.manageDivision(agroDivision.name, maxResearchPoints, maxWarehouse, false);
 
         if (round == 1) {
             await corporationManager.manageUpgrades(["Smart Storage"], 0.01);
