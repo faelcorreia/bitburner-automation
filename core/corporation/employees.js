@@ -63,33 +63,51 @@ class EmployeesManager extends Division {
             return;
         this.removeAssignedEmployees(cityName);
         let office = this.ns.corporation.getOffice(this.division.name, cityName);
-        if (mode === Config.CORPORATION_MODES.RESEARCH) {
-            this.ns.corporation.setAutoJobAssignment(this.division.name, cityName, "Research & Development", office.numEmployees);
+        let positions = {};
+        let positionsNames = this.ns.corporation.getConstants().employeePositions;
+        positionsNames.splice(positionsNames.indexOf("Unassigned"), 1);
+        positionsNames.splice(positionsNames.indexOf("Intern"), 1);
+        for (let positionName of positionsNames) {
+            positions[positionName] = 0;
         }
-        if (mode === Config.CORPORATION_MODES.PRODUCTION) {
-            let positions = {};
-            let positionsNames = this.ns.corporation.getConstants().employeePositions;
-            positionsNames.splice(positionsNames.indexOf("Unassigned"), 1);
-            for (let positionName of positionsNames) {
-                positions[positionName] = 0;
+        let perPosition = 0;
+        let research = 0;
+        // If in research mode
+        if (mode === Config.CORPORATION_MODES.RESEARCH) {
+            if (office.numEmployees < 8) {
+                // Set everyone for research if office is less than 8
+                positions["Research & Development"] = office.numEmployees;
             }
+            else {
+                // Define 50% for research if office is > 8
+                research = Math.trunc(office.numEmployees / 2);
+                perPosition = Math.trunc((office.numEmployees - research) / 4);
+                positions["Research & Development"] = research;
+            }
+
+        }
+        // If in production mode
+        else if (mode === Config.CORPORATION_MODES.PRODUCTION) {
+            positionsNames.splice(positionsNames.indexOf("Research & Development"), 1);
             if (office.numEmployees === 3) {
-                positions["Operations"] = 1;
-                positions["Engineer"] = 1;
-                positions["Management"] = 1;
+                // Set 1 per position if only 3 employees, removing business
+                perPosition = 1;
+                positionsNames.splice(positionsNames.indexOf("Business"), 1);
             } else {
-                let perPosition = Math.trunc(office.numEmployees / 4);
-                let remainder = office.numEmployees - (perPosition * 4);
-                positionsNames.splice(positionsNames.indexOf("Research & Development"), 1);
-                positionsNames.splice(positionsNames.indexOf("Intern"), 1);
-                for (let positionName of positionsNames) {
-                    positions[positionName] = perPosition;
-                }
-                positions["Management"] += remainder;
+                perPosition = Math.trunc(office.numEmployees / 4);
             }
-            for (let positionName in positions) {
-                this.ns.corporation.setAutoJobAssignment(this.division.name, cityName, positionName, positions[positionName]);
+        }
+
+        for (let positionName of positionsNames) {
+            if (positions[positionName] == 0) {
+                positions[positionName] = perPosition;
             }
+        }
+        // Get remainder for management
+        let remainder = Math.max(0, (office.numEmployees - research) - (perPosition * 4));
+        positions["Management"] += remainder;
+        for (let positionName in positions) {
+            this.ns.corporation.setAutoJobAssignment(this.division.name, cityName, positionName, positions[positionName]);
         }
     }
 
