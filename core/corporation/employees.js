@@ -92,6 +92,22 @@ class EmployeesManager extends Division {
             }
         }
     }
+
+    /**
+     * Manager employees happiness
+     * @param {string} cityName 
+     */
+    manageEmployeesHappiness(cityName) {
+        let office = this.ns.corporation.getOffice(this.division.name, cityName);
+        if (office.avgMorale * 0.9 < office.maxMorale) {
+            let partyMult = office.maxMorale / office.avgMorale;
+            let costPerEmployee = (partyMult * 1e7) - 1;
+            this.ns.corporation.throwParty(this.division.name, cityName, costPerEmployee);
+        }
+        if (office.avgEnergy * 0.9 < office.maxEnergy) {
+            this.ns.corporation.buyTea(this.division.name, cityName);
+        }
+    }
 }
 
 /** @param {NS} ns */
@@ -109,6 +125,7 @@ export async function main(ns) {
         if (!employeesManager.inCity(cityName)) {
             continue;
         }
+        employeesManager.manageEmployeesHappiness(cityName);
         employeesManager.upgradeOffice(cityName);
         employeesManager.hireEmployees(cityName);
         employeesManager.setEmployeesMode(cmd.mode, cityName);

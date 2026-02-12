@@ -35,27 +35,27 @@ class CorporationManager {
             if (this.ns.getPlayer().money >= Config.CORPORATION_COST) {
                 selfFund = true;
             }
-            this.ns.corporation.createCorporation(Config.CORPORATION_NAME, selfFund);
+            this.ns.corporation.createCorporation(Config.CORPORATION_PREFIX + " Inc.", selfFund);
         }
         return this.ns.corporation.getCorporation();
     }
 
     /**
      * Create division
-     * @param {string} divisionName 
      * @param {string} divisionType
      */
-    async createDivision(divisionName, divisionType) {
-        for (let divisionName of this.corporation.divisions) {
-            if (this.ns.corporation.getDivision(divisionName).type === divisionType) {
-                return;
-            }
-        }
-        await syncRun(
-            ns, "core/corporation/createDivision.js",
-            "--divisionName", divisionName,
+    async createDivision(divisionType) {
+        await this.__syncRun(
+            "core/corporation/createDivision.js",
             "--divisionType", divisionType
         );
+        let division = null;
+        for (let divisionName of this.corporation.divisions) {
+            division = this.ns.corporation.getDivision(divisionName);
+            if (division.type === divisionType) {
+                return Promise.resolve(division)
+            }
+        }
     }
 
     /**
@@ -149,6 +149,11 @@ class CorporationManager {
         );
     }
 
+    /**
+     * Hire Adverts
+     * @param {*} divisionName 
+     * @param {*} max 
+     */
     async hireAdverts(divisionName, max) {
         await this.__syncRun(
             "core/corporation/hireAdVerts.js",
@@ -166,18 +171,9 @@ export async function main(ns) {
 
     // Create CORP
     let corporationManager = new CorporationManager(ns);
-    let corporation = corporationManager.corporation;
 
     // Focus on first division
-    let agroDivisionName = null;
-    for (let divisionName of corporation.divisions) {
-        let division = ns.corporation.getDivision(divisionName);
-        if (division.type == "Agriculture") {
-            agroDivisionName = divisionName;
-            agroDivision = division;
-            break;
-        }
-    }
+    let agroDivision = await corporationManager.createDivision("Agriculture");
 
     let round = 1;
     let maxEmployees = 4;
@@ -195,21 +191,23 @@ export async function main(ns) {
             let maxSupportWarehouse = 5;
             let maxSupportResearchPoints = 390;
             let maxSupportEmployees = 3;
-            // Create chemical division
-            await corporationManager.manageDivision(Config.CHEM_DIVISION_NAME, "Chemical", maxSupportEmployees, maxSupportResearchPoints, maxSupportWarehouse, true);
+            // Manage chemical division
+            let chemicalDivision = await corporationManager.createDivision("Chemical");
+            await corporationManager.manageDivision(chemicalDivision.name, "Chemical", maxSupportEmployees, maxSupportResearchPoints, maxSupportWarehouse, true);
 
             // Export to agro
-            await corporationManager.setExportRoute(Config.CHEM_DIVISION_NAME, agroDivisionName, "Chemicals");
+            await corporationManager.setExportRoute(chemicalDivision.name, agroDivision.name, "Chemicals");
         }
         // Checks if round 3
         if (ns.corporation.getUpgradeLevel("Wilson Analytics") > 0) {
             maxAdverts = 10;
             maxWarehouse = 40;
             // Manage Tobacco
-            await corporationManager.manageDivision(Config.TOBACCO_DIVISION_NAME, "Tobacco", maxEmployees, maxResearchPoints, maxWarehouse, false);
+            let tobaccoDivision = await corporationManager.createDivision("Tobacco");
+            await corporationManager.manageDivision(tobaccoDivision.name, "Tobacco", maxEmployees, maxResearchPoints, maxWarehouse, false);
 
             // Export plants from Agro to Tobacco
-            await corporationManager.setExportRoute(agroDivisionName, Config.TOBACCO_DIVISION_NAME, "Plants");
+            await corporationManager.setExportRoute(agroDivision.name, tobaccoDivision.name, "Plants");
 
             // Buy upgrades
             await corporationManager.manageUpgrades(["Wilson Analytics"], 0.1);
@@ -220,7 +218,7 @@ export async function main(ns) {
             }
         }
         // Manage Agriculture
-        await corporationManager.manageDivision(agroDivisionName, "Agriculture", maxEmployees, maxResearchPoints, maxWarehouse, false);
+        await corporationManager.manageDivision(agroDivision.name, "Agriculture", maxEmployees, maxResearchPoints, maxWarehouse, false);
 
         if (round == 1) {
             await corporationManager.manageUpgrades(["Smart Storage"], 0.01);
@@ -229,11 +227,8 @@ export async function main(ns) {
             await corporationManager.manageUpgrades(["Smart Storage", "Smart Factories"], 0.01);
         }
         // Hiring AdVerts
-        await corporationManager.hireAdverts(agroDivisionName, maxAdverts);
+        await corporationManager.hireAdverts(agroDivision.name, maxAdverts);
 
-        //if (office.avgMorale < office.maxMorale) {
-        // TODO
-        //}
         await ns.sleep(2000);
     }
 }
