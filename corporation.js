@@ -151,14 +151,12 @@ class CorporationManager {
 
     /**
      * Hire Adverts
-     * @param {*} divisionName 
-     * @param {*} max 
+     * @param {string} divisionName 
      */
-    async hireAdverts(divisionName, max) {
+    async hireAdverts(divisionName) {
         await this.__syncRun(
-            "core/corporation/hireAdVerts.js",
-            "--divisionName", divisionName,
-            "--max", max
+            "core/corporation/adVerts.js",
+            "--divisionName", divisionName
         );
     }
 }
@@ -191,43 +189,32 @@ export async function main(ns) {
             let maxSupportWarehouse = 5;
             let maxSupportResearchPoints = 390;
             let maxSupportEmployees = 3;
-            // Manage chemical division
+
             let chemicalDivision = await corporationManager.createDivision("Chemical");
             await corporationManager.manageDivision(chemicalDivision.name, "Chemical", maxSupportEmployees, maxSupportResearchPoints, maxSupportWarehouse, true);
 
-            // Export to agro
             await corporationManager.setExportRoute(chemicalDivision.name, agroDivision.name, "Chemicals");
         }
         // Checks if round 3
         if (ns.corporation.getUpgradeLevel("Wilson Analytics") > 0) {
             maxAdverts = 10;
             maxWarehouse = 40;
-            // Manage Tobacco
             let tobaccoDivision = await corporationManager.createDivision("Tobacco");
             await corporationManager.manageDivision(tobaccoDivision.name, "Tobacco", maxEmployees, maxResearchPoints, maxWarehouse, false);
 
-            // Export plants from Agro to Tobacco
             await corporationManager.setExportRoute(agroDivision.name, tobaccoDivision.name, "Plants");
 
-            // Buy upgrades
             await corporationManager.manageUpgrades(["Wilson Analytics"], 0.1);
-
-            for (let divisionName of ns.corporation.getCorporation().divisions) {
-                // Hiring AdVerts
-                await corporationManager.hireAdverts(divisionName, maxAdverts);
-            }
+            await corporationManager.hireAdverts(tobaccoDivision.name);
         }
-        // Manage Agriculture
         await corporationManager.manageDivision(agroDivision.name, "Agriculture", maxEmployees, maxResearchPoints, maxWarehouse, false);
 
         if (round == 1) {
             await corporationManager.manageUpgrades(["Smart Storage"], 0.01);
         } else if (round == 2) {
-            // Buy upgrades
             await corporationManager.manageUpgrades(["Smart Storage", "Smart Factories"], 0.01);
         }
-        // Hiring AdVerts
-        await corporationManager.hireAdverts(agroDivision.name, maxAdverts);
+        await corporationManager.hireAdverts(agroDivision.name);
 
         await ns.sleep(2000);
     }
