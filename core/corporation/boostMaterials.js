@@ -169,7 +169,6 @@ export class BoostMaterialsManager extends Division {
     }
 }
 
-
 /** @param {NS} ns */
 export async function main(ns) {
     let cmd = ns.flags([

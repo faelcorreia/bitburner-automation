@@ -102,7 +102,6 @@ export async function main(ns) {
     let maxEmployees = 4;
     let maxAdverts = 3;
     let maxWarehouse = 4;
-    let maxBoostMaterials = 0.7;
     let maxResearchPoints = 55;
     let maxUpgrades = 3;
     while (true) {
@@ -125,9 +124,9 @@ export async function main(ns) {
                 "--divisionName", Config.CHEM_DIVISION_NAME,
                 "--max", maxChemWarehouse
             );
-            // Buy boost materials
+            // Manage boost materials
             await syncRun(
-                ns, "core/corporation/buyBoostMaterials.js",
+                ns, "core/corporation/boostMaterials.js",
                 "--divisionName", Config.CHEM_DIVISION_NAME
             );
             // Export to agro
@@ -144,7 +143,7 @@ export async function main(ns) {
             let maxTobaccoEmployees = 3;
             let maxWilsonUpgrades = 6;
             maxAdverts = 10;
-            maxWarehouse = 40;            
+            maxWarehouse = 40;
             // Create first tobacco division
             await createDivision(ns, Config.TOBACCO_DIVISION_NAME, "Tobacco", maxTobaccoEmployees, maxTobaccoResearchPoints);
             // Export plants from Agro to Tobacco
@@ -155,9 +154,9 @@ export async function main(ns) {
                 "--targetDivisionName", Config.TOBACCO_DIVISION_NAME,
                 "--material", "Plants"
             );
-            // Buy boost materials
+            // Manage boost materials
             await syncRun(
-                ns, "core/corporation/buyBoostMaterials.js",
+                ns, "core/corporation/boostMaterials.js",
                 "--divisionName", Config.TOBACCO_DIVISION_NAME
             );
             // Make and sell product
@@ -222,9 +221,9 @@ export async function main(ns) {
             "--material", "Food",
             "--material", "Plants"
         );
-        // Buy boost materials
+        // Manager boost materials
         await syncRun(
-            ns, "core/corporation/buyBoostMaterials.js",
+            ns, "core/corporation/boostMaterials.js",
             "--divisionName", agroDivisionName
         );
         // Upgrade warehouses
