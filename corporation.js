@@ -65,7 +65,7 @@ class CorporationManager {
      * @param {number} researchPoints 
      * @param {number} maxWarehouse
      */
-    async manageDivision(divisionName, researchPoints = 0, maxWarehouse = 2) {
+    async manageDivision(divisionName, researchPoints = 0, maxWarehouse = 2, supportDivision = true) {
         let division = this.ns.corporation.getDivision(divisionName);
         // Purchase warehouses
         await this.__syncRun(
@@ -100,7 +100,8 @@ class CorporationManager {
             await this.__syncRun(
                 "core/corporation/employees.js",
                 "--divisionName", divisionName,
-                "--mode", Config.CORPORATION_MODES.PRODUCTION
+                "--mode", Config.CORPORATION_MODES.PRODUCTION,
+                "--support", supportDivision
             );
         }
         // Manage boost materials
@@ -168,7 +169,6 @@ export async function main(ns) {
     let corporation = corporationManager.corporation;
 
     // Focus on first division
-    let agroDivision = null;
     let agroDivisionName = null;
     for (let divisionName of corporation.divisions) {
         let division = ns.corporation.getDivision(divisionName);
@@ -192,23 +192,21 @@ export async function main(ns) {
             maxAdverts = 8;
             maxWarehouse = 20;
             maxResearchPoints = 700;
-            let maxChemWarehouse = 5;
-            let maxChemResearchPoints = 390;
-            let maxChemEmployees = 3;
+            let maxSupportWarehouse = 5;
+            let maxSupportResearchPoints = 390;
+            let maxSupportEmployees = 3;
             // Create chemical division
-            await corporationManager.manageDivision(Config.CHEM_DIVISION_NAME, "Chemical", maxChemEmployees, maxChemResearchPoints, maxChemWarehouse);
+            await corporationManager.manageDivision(Config.CHEM_DIVISION_NAME, "Chemical", maxSupportEmployees, maxSupportResearchPoints, maxSupportWarehouse, true);
 
             // Export to agro
             await corporationManager.setExportRoute(Config.CHEM_DIVISION_NAME, agroDivisionName, "Chemicals");
         }
         // Checks if round 3
         if (ns.corporation.getUpgradeLevel("Wilson Analytics") > 0) {
-            let maxTobaccoResearchPoints = 390;
-            let maxTobaccoEmployees = 3;
             maxAdverts = 10;
             maxWarehouse = 40;
             // Manage Tobacco
-            await corporationManager.manageDivision(Config.TOBACCO_DIVISION_NAME, "Tobacco", maxTobaccoEmployees, maxTobaccoResearchPoints, maxWarehouse);
+            await corporationManager.manageDivision(Config.TOBACCO_DIVISION_NAME, "Tobacco", maxEmployees, maxResearchPoints, maxWarehouse, false);
 
             // Export plants from Agro to Tobacco
             await corporationManager.setExportRoute(agroDivisionName, Config.TOBACCO_DIVISION_NAME, "Plants");
@@ -222,7 +220,7 @@ export async function main(ns) {
             }
         }
         // Manage Agriculture
-        await corporationManager.manageDivision(agroDivisionName, "Agriculture", maxEmployees, maxResearchPoints, maxWarehouse);
+        await corporationManager.manageDivision(agroDivisionName, "Agriculture", maxEmployees, maxResearchPoints, maxWarehouse, false);
 
         if (round == 1) {
             await corporationManager.manageUpgrades(["Smart Storage"], 0.01);

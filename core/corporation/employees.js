@@ -4,10 +4,12 @@ import * as Config from "config/config";
 class EmployeesManager extends Division {
     /**
      * @param {NS} ns 
-     * @param {string} divisionName 
+     * @param {string} divisionName
+     * @param {boolean} supportDivision 
      */
-    constructor(ns, divisionName) {
+    constructor(ns, divisionName, supportDivision) {
         super(ns, divisionName);
+        this.supportDivision = supportDivision;
     }
 
     /**
@@ -32,6 +34,24 @@ class EmployeesManager extends Division {
     }
 
     /**
+     * Upgrade office to next size
+     * @param {string} cityName 
+     */
+    upgradeOffice(cityName) {
+        let corporation = this.ns.corporation.getCorporation();
+        if (!this.supportDivision) {
+            // Upgrade office to size
+            let office = this.ns.corporation.getOffice(this.division.name, cityName);
+            let budget = (corporation.funds * 0.01) / corporation.divisions.length * 6;
+            // Calculate upgrade cost
+            let upgradeCost = this.ns.corporation.getConstants().officeSizeUpgradeCostBase * ((1.09 ** (office.size + 1 / 3) - 1.09 ** (office.size / 3)) / 0.09);
+            if (upgradeCost < budget) {
+                this.ns.corporation.upgradeOfficeSize(this.division.name, cityName, office.size + 1);
+            }
+        }
+    }
+
+    /**
      * Assign employees based on the mode
      * @param {string} mode 
      * @param {string} cityName 
@@ -49,6 +69,7 @@ class EmployeesManager extends Division {
         if (mode === Config.CORPORATION_MODES.PRODUCTION) {
             let positions = {};
             let positionsNames = this.ns.corporation.getConstants().employeePositions;
+            positionsNames.splice(positionsNames.indexOf("Unassigned"), 1);
             for (let positionName of positionsNames) {
                 positions[positionName] = 0;
             }
@@ -59,8 +80,8 @@ class EmployeesManager extends Division {
             } else {
                 let perPosition = Math.trunc(office.numEmployees / 4);
                 let remainder = office.numEmployees - (perPosition * 4);
-                positionsNames.splice(positionsNames.indexOf("Research & Development"));
-                positionsNames.splice(positionsNames.indexOf("Intern"));
+                positionsNames.splice(positionsNames.indexOf("Research & Development"), 1);
+                positionsNames.splice(positionsNames.indexOf("Intern"), 1);
                 for (let positionName of positionsNames) {
                     positions[positionName] = perPosition;
                 }
@@ -77,16 +98,18 @@ class EmployeesManager extends Division {
 export async function main(ns) {
     let cmd = ns.flags([
         ["divisionName", null],
-        ["mode", null]
+        ["mode", null],
+        ["support", true]
     ]);
 
     ns.print("Managing employees...");
-    let employeesManager = new EmployeesManager(ns, cmd.divisionName);
+    let employeesManager = new EmployeesManager(ns, cmd.divisionName, cmd.support);
     for (let i in ns.enums.CityName) {
         let cityName = ns.enums.CityName[i];
         if (!employeesManager.inCity(cityName)) {
             continue;
         }
+        employeesManager.upgradeOffice(cityName);
         employeesManager.hireEmployees(cityName);
         employeesManager.setEmployeesMode(cmd.mode, cityName);
     }
