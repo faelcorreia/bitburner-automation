@@ -175,7 +175,7 @@ export async function main(ns) {
         ["divisionName", null]
     ]);
 
-    ns.print("Checking boost materials...");
+    ns.print("Managing boost materials...");
     let boostMaterialsManager = new BoostMaterialsManager(ns, cmd.divisionName);
     let corporation = ns.corporation.getCorporation();
     for (let i in ns.enums.CityName) {

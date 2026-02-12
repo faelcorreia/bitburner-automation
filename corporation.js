@@ -159,9 +159,9 @@ export async function main(ns) {
                 ns, "core/corporation/boostMaterials.js",
                 "--divisionName", Config.TOBACCO_DIVISION_NAME
             );
-            // Make and sell product
+            // Manage products
             await syncRun(
-                ns, "core/corporation/createProduct.js",
+                ns, "core/corporation/products.js",
                 "--divisionName", Config.TOBACCO_DIVISION_NAME
             )
             // Upgrade warehouses
