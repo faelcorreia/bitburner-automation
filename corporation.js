@@ -69,12 +69,7 @@ class CorporationManager {
         let division = this.ns.corporation.getDivision(divisionName);
         // Purchase warehouses
         await this.__syncRun(
-            "core/corporation/purchaseWarehouses.js",
-            "--divisionName", divisionName
-        );
-        // Upgrade warehouses
-        await this.__syncRun(
-            "core/corporation/upgradeWarehouses.js",
+            "core/corporation/warehouses.js",
             "--divisionName", divisionName,
             "--max", maxWarehouse
         );
@@ -189,7 +184,7 @@ export async function main(ns) {
             maxResearchPoints = 700;
             let maxSupportWarehouse = 5;
             let maxSupportResearchPoints = 390;
-            
+
             let chemicalDivision = await corporationManager.createDivision("Chemical");
             await corporationManager.manageDivision(chemicalDivision.name, maxSupportResearchPoints, maxSupportWarehouse, true);
 
