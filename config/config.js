@@ -65,7 +65,7 @@ export const VISUALIZATION_INTERVAL = 1 * 1000;
  * SERVER
  * ------------------------------------------------------------------------- */
 // Reserved RAM on home server
-export const RESERVED_HOME_RAM = 128;
+export const MIN_RESERVED_HOME_RAM = 128;
 
 /* -------------------------------------------------------------------------
  * CORPORATION
@@ -78,5 +78,7 @@ export const CORPORATION_COST = 150e9;
 export const AGRO_DIVISION_NAME = "Rask Agro";
 // First chemical division name
 export const CHEM_DIVISION_NAME = "Rask Chem";
+// First tobacco division name
+export const TOBACCO_DIVISION_NAME = "Rask Smokes";
 // Percentage when warehouse will be upgraded
 export const WAREHOUSE_OCCUPATION = 0.9;

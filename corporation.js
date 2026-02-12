@@ -17,6 +17,53 @@ async function syncRun(ns, scriptPath, ...args) {
     }
 }
 
+async function createDivision(ns, divisionName, type, maxEmployees = 3, researchPoints = 0) {
+    let createDivision = true;
+    let corporation = ns.corporation.getCorporation();
+    for (let existingDivision of corporation.divisions) {
+        let division = ns.corporation.getDivision(existingDivision);
+        if (division.type === type) {
+            createDivision = false;
+        }
+    }
+    if (createDivision) {
+        ns.corporation.expandIndustry(type, divisionName);
+    }
+    let division = ns.corporation.getDivision(divisionName);
+    // Purchase warehouses
+    await syncRun(
+        ns, "core/corporation/purchaseWarehouses.js",
+        "--divisionName", divisionName
+    );
+    // Expand division to cities
+    await syncRun(
+        ns, "core/corporation/expandToCities.js",
+        "--divisionName", divisionName
+    );
+    // Hire remaining employees
+    await syncRun(
+        ns, "core/corporation/hireEmployees.js",
+        "--divisionName", divisionName
+    );
+    if (division.researchPoints < researchPoints) {
+        // Set jobs to R&D
+        await syncRun(
+            ns, "core/corporation/setJobs.js",
+            "--divisionName", divisionName,
+            "--research", maxEmployees
+        );
+    } else {
+        // Set others jobs
+        await syncRun(
+            ns, "core/corporation/setJobs.js",
+            "--divisionName", divisionName,
+            "--operations", 1,
+            "--engineer", 1,
+            "--management", 1
+        );
+    }
+}
+
 /** @param {NS} ns  */
 export async function main(ns) {
     ns.tprint(UI.generateBanner(ns, "CORP"));
@@ -35,12 +82,21 @@ export async function main(ns) {
         );
     }
     // Focus on first division
-    let divisionName = corporation.divisions[0];
-    let division = ns.corporation.getDivision(divisionName);
+    let agroDivision = null;
+    let agroDivisionName = null;
+    for (let divisionName of corporation.divisions) {
+        let division = ns.corporation.getDivision(divisionName);
+        if (division.type == "Agriculture") {
+            agroDivisionName = divisionName;
+            agroDivision = division;
+            break;
+        }
+    }
+
     // Expand division to cities
     await syncRun(
         ns, "core/corporation/expandToCities.js",
-        "--divisionName", divisionName
+        "--divisionName", agroDivisionName
     );
     let round = 1;
     let maxEmployees = 4;
@@ -55,55 +111,14 @@ export async function main(ns) {
             round = 2;
             maxEmployees = 8;
             maxAdverts = 8;
-            maxWarehouse = 8;
+            maxWarehouse = 20;
             maxResearchPoints = 700;
-            let maxChemWarehouse = 2;
+            let maxChemWarehouse = 5;
             let maxChemResearchPoints = 390;
             let maxChemEmployees = 3;
             // Create first chemical division
-            let createChemical = true;
-            for (let divisionName of corporation.divisions) {
-                let division = ns.corporation.getDivision(divisionName);
-                if (division.type === "Chemical") {
-                    createChemical = false;
-                }
-            }
-            if (createChemical) {
-                ns.corporation.expandIndustry("Chemical", Config.CHEM_DIVISION_NAME);
-            }
-            let chemDivision = ns.corporation.getDivision(Config.CHEM_DIVISION_NAME);
-            // Purchase warehouses
-            await syncRun(
-                ns, "core/corporation/purchaseWarehouses.js",
-                "--divisionName", Config.CHEM_DIVISION_NAME
-            );
-            // Expand chemical division to cities
-            await syncRun(
-                ns, "core/corporation/expandToCities.js",
-                "--divisionName", Config.CHEM_DIVISION_NAME
-            );
-            // Hire remaining employees
-            await syncRun(
-                ns, "core/corporation/hireEmployees.js",
-                "--divisionName", Config.CHEM_DIVISION_NAME
-            );
-            if (chemDivision.researchPoints < maxChemResearchPoints) {
-                // Set jobs to R&D
-                await syncRun(
-                    ns, "core/corporation/setJobs.js",
-                    "--divisionName", Config.CHEM_DIVISION_NAME,
-                    "--research", maxChemEmployees
-                );
-            } else {
-                // Set others jobs
-                await syncRun(
-                    ns, "core/corporation/setJobs.js",
-                    "--divisionName", Config.CHEM_DIVISION_NAME,
-                    "--operations", 1,
-                    "--engineer", 1,
-                    "--management", 1
-                );
-            }
+            await createDivision(ns, Config.CHEM_DIVISION_NAME, "Chemical", maxChemEmployees, maxChemResearchPoints);
+
             // Upgrade warehouses
             await syncRun(
                 ns, "core/corporation/upgradeWarehouses.js",
@@ -113,40 +128,87 @@ export async function main(ns) {
             // Buy boost materials
             await syncRun(
                 ns, "core/corporation/buyBoostMaterials.js",
-                "--divisionName", Config.CHEM_DIVISION_NAME,
-                "--max", maxBoostMaterials
+                "--divisionName", Config.CHEM_DIVISION_NAME
             );
             // Export to agro
             await syncRun(
                 ns, "core/corporation/exportMaterials.js",
                 "--sourceDivisionName", Config.CHEM_DIVISION_NAME,
-                "--targetDivisionName", divisionName,
+                "--targetDivisionName", agroDivisionName,
                 "--material", "Chemicals"
             );
+        }
+        // Checks if round 3
+        if (ns.corporation.getUpgradeLevel("Wilson Analytics") > 0) {
+            let maxTobaccoResearchPoints = 390;
+            let maxTobaccoEmployees = 3;
+            let maxWilsonUpgrades = 6;
+            maxAdverts = 10;
+            maxWarehouse = 40;            
+            // Create first tobacco division
+            await createDivision(ns, Config.TOBACCO_DIVISION_NAME, "Tobacco", maxTobaccoEmployees, maxTobaccoResearchPoints);
+            // Export plants from Agro to Tobacco
+            // Export to agro
+            await syncRun(
+                ns, "core/corporation/exportMaterials.js",
+                "--sourceDivisionName", agroDivisionName,
+                "--targetDivisionName", Config.TOBACCO_DIVISION_NAME,
+                "--material", "Plants"
+            );
+            // Buy boost materials
+            await syncRun(
+                ns, "core/corporation/buyBoostMaterials.js",
+                "--divisionName", Config.TOBACCO_DIVISION_NAME
+            );
+            // Make and sell product
+            await syncRun(
+                ns, "core/corporation/createProduct.js",
+                "--divisionName", Config.TOBACCO_DIVISION_NAME
+            )
+            // Upgrade warehouses
+            await syncRun(
+                ns, "core/corporation/upgradeWarehouses.js",
+                "--divisionName", Config.TOBACCO_DIVISION_NAME,
+                "--max", maxWarehouse
+            );
+            // Buy upgrades
+            await syncRun(
+                ns, "core/corporation/buyUpgrades.js",
+                "--upgrade", "Wilson Analytics",
+                "--max", maxWilsonUpgrades
+            );
+            for (let divisionName of ns.corporation.getCorporation().divisions) {
+                // Hiring AdVerts
+                await syncRun(
+                    ns, "core/corporation/hireAdVerts.js",
+                    "--divisionName", divisionName,
+                    "--max", maxAdverts
+                );
+            }
         }
         // Upgrade office
         await syncRun(
             ns, "core/corporation/upgradeOffices.js",
-            "--divisionName", divisionName,
+            "--divisionName", agroDivisionName,
             "--size", maxEmployees
         );
         // Hire remaining employees
         await syncRun(
             ns, "core/corporation/hireEmployees.js",
-            "--divisionName", divisionName
+            "--divisionName", agroDivisionName
         );
-        if (division.researchPoints < maxResearchPoints) {
+        if (agroDivision.researchPoints < maxResearchPoints) {
             // Set jobs to R&D
             await syncRun(
                 ns, "core/corporation/setJobs.js",
-                "--divisionName", divisionName,
+                "--divisionName", agroDivisionName,
                 "--research", maxEmployees
             );
         } else {
             // Set others jobs
             await syncRun(
                 ns, "core/corporation/setJobs.js",
-                "--divisionName", divisionName,
+                "--divisionName", agroDivisionName,
                 "--operations", maxEmployees / 4,
                 "--engineer", maxEmployees / 4,
                 "--business", maxEmployees / 4,
@@ -156,20 +218,19 @@ export async function main(ns) {
         // Set materials to optimum price
         await syncRun(
             ns, "core/corporation/setMaterialsPrice.js",
-            "--divisionName", divisionName,
+            "--divisionName", agroDivisionName,
             "--material", "Food",
             "--material", "Plants"
         );
         // Buy boost materials
         await syncRun(
             ns, "core/corporation/buyBoostMaterials.js",
-            "--divisionName", divisionName,
-            "--max", maxBoostMaterials
+            "--divisionName", agroDivisionName
         );
         // Upgrade warehouses
         await syncRun(
             ns, "core/corporation/upgradeWarehouses.js",
-            "--divisionName", divisionName,
+            "--divisionName", agroDivisionName,
             "--max", maxWarehouse
         );
         if (round == 1) {
@@ -185,13 +246,13 @@ export async function main(ns) {
                 ns, "core/corporation/buyUpgrades.js",
                 "--upgrade", "Smart Storage",
                 "--upgrade", "Smart Factories",
-                "--max", maxUpgrades
+                "--max", 20
             );
         }
         // Hiring AdVerts
         await syncRun(
             ns, "core/corporation/hireAdVerts.js",
-            "--divisionName", divisionName,
+            "--divisionName", agroDivisionName,
             "--max", maxAdverts
         );
         //if (office.avgMorale < office.maxMorale) {

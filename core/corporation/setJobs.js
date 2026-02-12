@@ -10,13 +10,15 @@ export async function main(ns) {
     ]);
 
     ns.print("Checking jobs...");
+    let division = ns.corporation.getDivision(cmd.divisionName);
+        
     for (let i in ns.enums.CityName) {
         let cityName = ns.enums.CityName[i];
         let set = [];
-        if (!ns.corporation.getDivision(cmd.divisionName).cities.includes(cityName)) {
+        if (!division.cities.includes(cityName)) {
             continue;
         }
-        for (let job of ["Research & Development", "Operations", "Engineer", "Business", "Management"]) {
+        for (let job of ns.corporation.getConstants().employeePositions) {
             ns.corporation.setAutoJobAssignment(cmd.divisionName, cityName, job, 0);
         }
         if (cmd.research > 0) {

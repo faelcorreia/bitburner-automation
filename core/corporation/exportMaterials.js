@@ -5,7 +5,7 @@ export async function main(ns) {
         ["targetDivisionName", null],
         ["material", []],
     ]);
-
+    let amount = "(IPROD+IINV/10)*(-1)";
     ns.print("Checking export materials...");
     for (let i in ns.enums.CityName) {
         let cityName = ns.enums.CityName[i];
@@ -18,9 +18,15 @@ export async function main(ns) {
         for (let materialName of cmd.material) {
             let material = ns.corporation.getMaterial(cmd.sourceDivisionName, cityName, materialName);
             let alreadyExports = material.exports.find(e => e.division === cmd.targetDivisionName && e.city === cityName);
-            if (!alreadyExports) {
-                ns.corporation.exportMaterial(cmd.sourceDivisionName, cityName, cmd.targetDivisionName, cityName, materialName, "MAX");
+            if (alreadyExports) {
+                if (alreadyExports.amount !== amount) {
+                    ns.corporation.cancelExportMaterial(cmd.sourceDivisionName, cityName, cmd.targetDivisionName, cityName, materialName);
+                    ns.corporation.exportMaterial(cmd.sourceDivisionName, cityName, cmd.targetDivisionName, cityName, materialName, amount);
+                }
+            } else {
+                ns.corporation.exportMaterial(cmd.sourceDivisionName, cityName, cmd.targetDivisionName, cityName, materialName, amount);
             }
+
         }
     }
 }

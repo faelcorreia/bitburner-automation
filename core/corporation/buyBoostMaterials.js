@@ -59,8 +59,7 @@ function solveBoost(boostStorage, boostMaterials) {
 /** @param {NS} ns */
 export async function main(ns) {
     let cmd = ns.flags([
-        ["divisionName", null],
-        ["max", 0]
+        ["divisionName", null]
     ]);
 
     let boostMaterialsNames = [
@@ -107,10 +106,37 @@ export async function main(ns) {
             });
             storageUsed += size * stored;
         }
-
-        // Warehouse boost storage
+        // Storage for products or materials produced
+        let totalSpaceProduced = 0;
+        let producedQuantity = 0;
+        if (industryData.makesProducts) {
+            for (let productName of division.products) {
+                let product = ns.corporation.getProduct(cmd.divisionName, cityName, productName);
+                if (product.developmentProgress === 100) {
+                    let maxSpace = Math.max(product.stored, product.productionAmount);
+                    totalSpaceProduced += maxSpace * product.size;
+                    producedQuantity += maxSpace;
+                }
+            }
+        } else if (industryData.makesMaterials) {
+            for (let materialName of industryData.producedMaterials) {
+                let material = ns.corporation.getMaterial(cmd.divisionName, cityName, materialName);
+                let materialData = ns.corporation.getMaterialData(materialName);
+                let maxSpace = Math.max(material.stored, material.productionAmount);
+                totalSpaceProduced += maxSpace * materialData.size;
+                producedQuantity += maxSpace;
+            }
+        }
+        // Storage for required materials
+        let totalSpaceRequired = 0;
+        for (let materialName in industryData.requiredMaterials) {
+            let material = ns.corporation.getMaterialData(materialName);
+            totalSpaceRequired += industryData.requiredMaterials[materialName] * material.size * producedQuantity;
+        }
         let warehouse = ns.corporation.getWarehouse(cmd.divisionName, cityName);
-        let boostStorage = warehouse.size * cmd.max;
+        let separatedSpace = Math.max(Math.max(totalSpaceProduced, totalSpaceRequired) * 1.1, warehouse.size * 0.1);
+        let boostStorage = warehouse.size - separatedSpace;
+
 
         // Resolve system using documentation
         let result = solveBoost(boostStorage, boostMaterials);
@@ -128,7 +154,6 @@ export async function main(ns) {
             let materialData = ns.corporation.getMaterialData(material.name);
             let amount = result[material.name];
             let stored = material.stored;
-
             let materialBudget = (amount / totalAmount) * budget;
             let buyAmount = materialBudget / materialData.baseCost;
             if (stored < amount) {
@@ -136,7 +161,7 @@ export async function main(ns) {
                 ns.corporation.sellMaterial(cmd.divisionName, cityName, material.name, 0, 0);
             } else if (stored > amount * 1.1) {
                 ns.corporation.buyMaterial(cmd.divisionName, cityName, material.name, 0);
-                ns.corporation.sellMaterial(cmd.divisionName, cityName, material.name, buyAmount / 10, "MP");
+                ns.corporation.sellMaterial(cmd.divisionName, cityName, material.name, stored * 0.01, "MP");
             } else {
                 ns.corporation.buyMaterial(cmd.divisionName, cityName, material.name, 0);
                 ns.corporation.sellMaterial(cmd.divisionName, cityName, material.name, 0, 0);

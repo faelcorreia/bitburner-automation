@@ -19,7 +19,7 @@ export class Server {
     getFreeRAM() {
         let reserved = 0;
         if (this.name === "home") {
-            reserved = Config.RESERVED_HOME_RAM;
+            reserved = Math.max(Config.MIN_RESERVED_HOME_RAM, this.ns.getServerMaxRam(this.name) * 0.5);
         }
         let freeRAM = this.ns.getServerMaxRam(this.name) - ((this.ns.getServerUsedRam(this.name) + reserved));
         freeRAM = Math.max(freeRAM, 0)
