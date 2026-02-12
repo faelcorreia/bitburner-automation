@@ -15,18 +15,20 @@ export class ProductsManager extends Division {
      * @param {string} cityName 
      */
     manageProducts(budget, cityName) {
-        let researching = false;
-        if (this.division.products.length < this.division.maxProducts) {
-            for (let productName of this.division.products) {
-                let product = ns.corporation.getProduct(this.division.name, cityName, productName);
-                if (product.developmentProgress < 100) {
-                    researching = true;
-                } else {
-                    ns.corporation.sellProduct(division.name, cityName, productName, "MAX", "MP", true);
+        if (this.industryData.makesProducts) {
+            let researching = false;
+            if (this.division.products.length < this.division.maxProducts) {
+                for (let productName of this.division.products) {
+                    let product = ns.corporation.getProduct(this.division.name, cityName, productName);
+                    if (product.developmentProgress < 100) {
+                        researching = true;
+                    } else {
+                        ns.corporation.sellProduct(division.name, cityName, productName, "MAX", "MP", true);
+                    }
                 }
-            }
-            if (!researching) {
-                ns.corporation.makeProduct(division.name, cityName, division.type + " v" + (division.products.length + 1), budget / 2, budget / 2);
+                if (!researching) {
+                    ns.corporation.makeProduct(division.name, cityName, division.type + " v" + (division.products.length + 1), budget / 2, budget / 2);
+                }
             }
         }
     }

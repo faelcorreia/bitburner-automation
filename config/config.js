@@ -75,10 +75,15 @@ export const CORPORATION_NAME = "Rask Inc.";
 // Corporation cost to create ($150b)
 export const CORPORATION_COST = 150e9;
 // First agriculture division name
-export const AGRO_DIVISION_NAME = "Rask Agro";
+export const AGRO_DIVISION_NAME = "Agro";
 // First chemical division name
 export const CHEM_DIVISION_NAME = "Rask Chem";
 // First tobacco division name
 export const TOBACCO_DIVISION_NAME = "Rask Smokes";
 // Percentage when warehouse will be upgraded
 export const WAREHOUSE_OCCUPATION = 0.9;
+// Modes for employees management
+export const CORPORATION_MODES = Object.freeze({
+    RESEARCH: "research",
+    PRODUCTION: "production"
+});
