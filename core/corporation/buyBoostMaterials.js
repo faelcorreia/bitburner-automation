@@ -1,127 +1,128 @@
-import * as Config from "config/config"
+import { Division } from "core/corporation/division";
 
-/**
- * 
- * @param {number} boostStorage - boost storage to use
- * @param {Array} boostMaterials - array of boost materials
- */
-function solveBoost(boostStorage, boostMaterials) {
-    if (boostMaterials.length === 0) return {};
-    const totalC = boostMaterials.reduce((a, b) => a + b.coefficient, 0);
-    const totalS = boostMaterials.reduce((a, b) => a + b.size, 0);
-    let results = [];
-    let hasNegative = false;
-
-    // Amount per material
-    // https://github.com/bitburner-official/bitburner-src/blob/stable/src/Documentation/doc/advanced/corporation/boost-material.md    
-    for (let material of boostMaterials) {
-        const otherC = totalC - material.coefficient;
-        const otherS = totalS - material.size;
-
-        const numerator = boostStorage - 500 * ((material.size / material.coefficient) * otherC - otherS);
-        const denominator = totalC / material.coefficient;
-
-        const amount = (numerator / denominator) / material.size;
-
-        if (amount < 0) {
-            hasNegative = true;
-        }
-
-        results.push({ name: material.name, amount: amount, data: material });
+export class BoostMaterialsManager extends Division {
+    /**
+     * @param {NS} ns
+     * @param {string} divisionName 
+     */
+    constructor(ns, divisionName) {
+        super(ns, divisionName);
     }
 
-    // Check if negative result
-    if (hasNegative) {
-        // Filter only positive results
-        const filteredMaterials = results
-            .filter(res => res.amount > 0)
-            .map(res => res.data);
-
-        // Negative amount defined as 0
-        const finalResults = {};
-        results.forEach(res => {
-            if (res.amount <= 0) finalResults[res.name] = 0;
-        });
-
-        // Recursion with remaining elements
-        const subResults = solveBoost(boostStorage, filteredMaterials);
-        return Object.assign(finalResults, subResults);
-    }
-
-    // Return everything if all are positive
-    const finalMap = {};
-    results.forEach(res => {
-        finalMap[res.name] = Math.floor(res.amount);
-    });
-    return finalMap;
-}
-
-/** @param {NS} ns */
-export async function main(ns) {
-    let cmd = ns.flags([
-        ["divisionName", null]
-    ]);
-
-    let boostMaterialsNames = [
-        "AI Cores",
-        "Hardware",
-        "Real Estate",
-        "Robots"
-    ];
-
-    ns.print("Checking boost materials...");
-    let corporation = ns.corporation.getCorporation();
-    let division = ns.corporation.getDivision(cmd.divisionName);
-    let industryData = ns.corporation.getIndustryData(division.type);
-    for (let i in ns.enums.CityName) {
-        let cityName = ns.enums.CityName[i];
-        if (!ns.corporation.getDivision(cmd.divisionName).cities.includes(cityName)) {
-            continue;
-        }
-        let boostMaterials = [];
-        let storageUsed = 0;
-        for (let materialName of boostMaterialsNames) {
-            let coefficient = 0;
-            switch (materialName) {
-                case "AI Cores":
-                    coefficient = industryData.aiCoreFactor;
-                    break;
-                case "Hardware":
-                    coefficient = industryData.hardwareFactor;
-                    break;
-                case "Real Estate":
-                    coefficient = industryData.realEstateFactor;
-                    break;
-                case "Robots":
-                    coefficient = industryData.robotFactor;
-                    break;
+    /**
+     * Returns data like coefficient and stored of each boost material
+     * @param {string} cityName 
+     * @returns {any[]}
+     */
+    getBoostMaterialsData(cityName) {
+        let boostMaterialsData = [
+            {
+                name: "AI Cores",
+                coefficient: this.industryData.aiCoreFactor
+            },
+            {
+                name: "Hardware",
+                coefficient: this.industryData.hardwareFactor
+            },
+            {
+                name: "Real Estate",
+                coefficient: this.industryData.realEstateFactor
+            },
+            {
+                name: "Robots",
+                coefficient: this.industryData.robotFactor
             }
-            let size = ns.corporation.getMaterialData(materialName).size
-            let stored = ns.corporation.getMaterial(cmd.divisionName, cityName, materialName).stored;
-            boostMaterials.push({
-                name: materialName,
-                size: size,
-                coefficient: coefficient,
-                stored: stored
-            });
-            storageUsed += size * stored;
+        ];
+        for (let material of boostMaterialsData) {
+            material.size = this.ns.corporation.getMaterialData(material.name).size
+            material.stored = this.ns.corporation.getMaterial(this.division.name, cityName, material.name).stored;
         }
+        let boostStorage = this.__getBoostStorage(cityName);
+        let boostMaterialAmount = this.__getBestAmount(boostMaterialsData, boostStorage);
+        for (let material of boostMaterialsData) {
+            material.amount = boostMaterialAmount[material.name];
+        }
+        return boostMaterialsData;
+    }
+
+    /**
+     * Get the best amount of boost materials to store
+     * https://github.com/bitburner-official/bitburner-src/blob/stable/src/Documentation/doc/advanced/corporation/boost-material.md 
+     * @param {any[]} boostMaterialsData 
+     * @param {number} boostStorage
+     * @returns {any}
+     */
+    __getBestAmount(boostMaterialsData, boostStorage) {
+        if (boostMaterialsData.length === 0) return {};
+        const totalC = boostMaterialsData.reduce((a, b) => a + b.coefficient, 0);
+        const totalS = boostMaterialsData.reduce((a, b) => a + b.size, 0);
+        let results = [];
+        let hasNegative = false;
+
+        for (let material of boostMaterialsData) {
+            const otherC = totalC - material.coefficient;
+            const otherS = totalS - material.size;
+
+            const numerator = boostStorage - 500 * ((material.size / material.coefficient) * otherC - otherS);
+            const denominator = totalC / material.coefficient;
+
+            const amount = (numerator / denominator) / material.size;
+
+            if (amount < 0) {
+                hasNegative = true;
+            }
+
+            results.push({ name: material.name, amount: amount, data: material });
+        }
+
+        // Check if negative result
+        if (hasNegative) {
+            // Filter only positive results
+            const filteredMaterials = results
+                .filter(res => res.amount > 0)
+                .map(res => res.data);
+
+            // Negative amount defined as 0
+            const finalResults = {};
+            results.forEach(res => {
+                if (res.amount <= 0) finalResults[res.name] = 0;
+            });
+
+            // Recursion with remaining elements
+            const subResults = this.__getBestAmount(filteredMaterials, boostStorage);
+            return Object.assign(finalResults, subResults);
+        }
+
+        // Return everything if all are positive
+        const finalMap = {};
+        results.forEach(res => {
+            finalMap[res.name] = Math.floor(res.amount);
+        });
+        return finalMap;
+    }
+
+    /**
+     * Get the maximum storage to store boost materials
+     * @param {string} cityName 
+     * @returns {number}
+     */
+    __getBoostStorage(cityName) {
         // Storage for products or materials produced
         let totalSpaceProduced = 0;
         let producedQuantity = 0;
-        if (industryData.makesProducts) {
-            for (let productName of division.products) {
-                let product = ns.corporation.getProduct(cmd.divisionName, cityName, productName);
+        if (this.industryData.makesProducts) {
+            for (let productName of this.division.products) {
+                let product = this.ns.corporation.getProduct(this.division.name, cityName, productName);
                 if (product.developmentProgress === 100) {
                     let maxSpace = Math.max(product.stored, product.productionAmount);
                     totalSpaceProduced += maxSpace * product.size;
                     producedQuantity += maxSpace;
                 }
             }
-        } else if (industryData.makesMaterials) {
-            for (let materialName of industryData.producedMaterials) {
-                let material = ns.corporation.getMaterial(cmd.divisionName, cityName, materialName);
-                let materialData = ns.corporation.getMaterialData(materialName);
+        } else if (this.industryData.makesMaterials) {
+            for (let materialName of this.industryData.producedMaterials) {
+                let material = this.ns.corporation.getMaterial(this.division.name, cityName, materialName);
+                let materialData = this.ns.corporation.getMaterialData(materialName);
                 let maxSpace = Math.max(material.stored, material.productionAmount);
                 totalSpaceProduced += maxSpace * materialData.size;
                 producedQuantity += maxSpace;
@@ -129,43 +130,63 @@ export async function main(ns) {
         }
         // Storage for required materials
         let totalSpaceRequired = 0;
-        for (let materialName in industryData.requiredMaterials) {
-            let material = ns.corporation.getMaterialData(materialName);
-            totalSpaceRequired += industryData.requiredMaterials[materialName] * material.size * producedQuantity;
+        for (let materialName in this.industryData.requiredMaterials) {
+            let material = this.ns.corporation.getMaterialData(materialName);
+            totalSpaceRequired += this.industryData.requiredMaterials[materialName] * material.size * producedQuantity;
         }
-        let warehouse = ns.corporation.getWarehouse(cmd.divisionName, cityName);
+        let warehouse = this.ns.corporation.getWarehouse(this.division.name, cityName);
         let separatedSpace = Math.max(Math.max(totalSpaceProduced, totalSpaceRequired) * 1.1, warehouse.size * 0.1);
-        let boostStorage = warehouse.size - separatedSpace;
+        return warehouse.size - separatedSpace;
+    }
 
-
-        // Resolve system using documentation
-        let result = solveBoost(boostStorage, boostMaterials);
-
-        // Get total amount
+    /**
+     * Buy or sells boost materials based on the budget
+     * @param {number} budget 
+     * @param {string} cityName 
+     */
+    manageBoostMaterials(budget, cityName) {
+        let boostMaterialsData = this.getBoostMaterialsData(cityName);
         let totalAmount = 0;
-        for (let material of boostMaterials) {
-            totalAmount += result[material.name];
+        for (let material of boostMaterialsData) {
+            totalAmount += material.amount;
         }
-
-        // 50% of revenue per second (for all cities and divisions)
-        let budget = (corporation.revenue * 0.5) / (6 * ns.corporation.getCorporation().divisions.length);
-
-        for (let material of boostMaterials) {
-            let materialData = ns.corporation.getMaterialData(material.name);
-            let amount = result[material.name];
+        for (let material of boostMaterialsData) {
+            let materialData = this.ns.corporation.getMaterialData(material.name);
             let stored = material.stored;
-            let materialBudget = (amount / totalAmount) * budget;
+            let materialBudget = (material.amount / totalAmount) * budget;
             let buyAmount = materialBudget / materialData.baseCost;
-            if (stored < amount) {
-                ns.corporation.buyMaterial(cmd.divisionName, cityName, material.name, buyAmount);
-                ns.corporation.sellMaterial(cmd.divisionName, cityName, material.name, 0, 0);
-            } else if (stored > amount * 1.1) {
-                ns.corporation.buyMaterial(cmd.divisionName, cityName, material.name, 0);
-                ns.corporation.sellMaterial(cmd.divisionName, cityName, material.name, stored * 0.01, "MP");
+            if (stored < material.amount) {
+                this.ns.corporation.buyMaterial(this.division.name, cityName, material.name, buyAmount);
+                this.ns.corporation.sellMaterial(this.division.name, cityName, material.name, 0, 0);
+            } else if (stored > material.amount * 1.1) {
+                this.ns.corporation.buyMaterial(this.division.name, cityName, material.name, 0);
+                this.ns.corporation.sellMaterial(this.division.name, cityName, material.name, stored * 0.01, "MP");
             } else {
-                ns.corporation.buyMaterial(cmd.divisionName, cityName, material.name, 0);
-                ns.corporation.sellMaterial(cmd.divisionName, cityName, material.name, 0, 0);
+                this.ns.corporation.buyMaterial(this.division.name, cityName, material.name, 0);
+                this.ns.corporation.sellMaterial(this.division.name, cityName, material.name, 0, 0);
             }
         }
+    }
+}
+
+
+/** @param {NS} ns */
+export async function main(ns) {
+    let cmd = ns.flags([
+        ["divisionName", null]
+    ]);
+
+    ns.print("Checking boost materials...");
+    let boostMaterialsManager = new BoostMaterialsManager(ns, cmd.divisionName);
+    let corporation = ns.corporation.getCorporation();
+    for (let i in ns.enums.CityName) {
+        let cityName = ns.enums.CityName[i];
+        if (!boostMaterialsManager.inCity(cityName)) {
+            continue;
+        }
+        // 50% of revenue per second (for all cities and divisions)
+        let budget = (corporation.revenue * 0.5) / (6 * corporation.divisions.length);
+
+        boostMaterialsManager.manageBoostMaterials(budget, cityName);
     }
 }
