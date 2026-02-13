@@ -42,7 +42,7 @@ class EmployeesManager extends Division {
         if (!this.supportDivision) {
             // Upgrade office to size
             let office = this.ns.corporation.getOffice(this.division.name, cityName);
-            let budget = (corporation.funds * 0.01) / corporation.divisions.length * 6;
+            let budget = (corporation.funds * 0.01) / (corporation.divisions.length * 6);
             // Calculate upgrade cost
             let upgradeCost = this.ns.corporation.getConstants().officeSizeUpgradeCostBase * ((1.09 ** (office.size + 1 / 3) - 1.09 ** (office.size / 3)) / 0.09);
             if (upgradeCost < budget) {
@@ -133,9 +133,8 @@ export async function main(ns) {
     let cmd = ns.flags([
         ["divisionName", null],
         ["mode", null],
-        ["support", true]
+        ["support", false]
     ]);
-
     ns.print("Managing employees...");
     let employeesManager = new EmployeesManager(ns, cmd.divisionName, cmd.support);
     for (let i in ns.enums.CityName) {

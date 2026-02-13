@@ -17,6 +17,12 @@ class MaterialsManager extends Division {
         if (this.industryData.makesMaterials) {
             for (let materialName of this.industryData.producedMaterials) {
                 this.ns.corporation.sellMaterial(this.division.name, cityName, materialName, "MAX", "MP");
+                if (this.ns.corporation.hasResearched(this.division.name, "Market-TA.I")) {
+                    this.ns.corporation.setMaterialMarketTA1(this.division.name, cityName, materialName, true);
+                }
+                if (this.ns.corporation.hasResearched(this.division.name, "Market-TA.II")) {
+                    this.ns.corporation.setMaterialMarketTA2(this.division.name, cityName, materialName, true);
+                }
             }
         }
     }

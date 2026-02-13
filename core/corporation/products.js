@@ -17,18 +17,23 @@ export class ProductsManager extends Division {
     manageProducts(budget, cityName) {
         if (this.industryData.makesProducts) {
             let researching = false;
-            if (this.division.products.length < this.division.maxProducts) {
-                for (let productName of this.division.products) {
-                    let product = ns.corporation.getProduct(this.division.name, cityName, productName);
-                    if (product.developmentProgress < 100) {
-                        researching = true;
-                    } else {
-                        ns.corporation.sellProduct(division.name, cityName, productName, "MAX", "MP", true);
+            let full = this.division.products.length == this.division.maxProducts;
+            for (let productName of this.division.products) {
+                let product = this.ns.corporation.getProduct(this.division.name, cityName, productName);
+                if (product.developmentProgress < 100) {
+                    researching = true;
+                } else {
+                    this.ns.corporation.sellProduct(this.division.name, cityName, productName, "MAX", "MP", true);
+                    if (this.ns.corporation.hasResearched(this.division.name, "Market-TA.I")) {
+                        this.ns.corporation.setProductMarketTA1(this.division.name, productName, true);
+                    }
+                    if (this.ns.corporation.hasResearched(this.division.name, "Market-TA.II")) {
+                        this.ns.corporation.setProductMarketTA2(this.division.name, productName, true);
                     }
                 }
-                if (!researching) {
-                    ns.corporation.makeProduct(division.name, cityName, division.type + " v" + (division.products.length + 1), budget / 2, budget / 2);
-                }
+            }
+            if (!full && !researching) {
+                this.ns.corporation.makeProduct(this.division.name, cityName, this.division.type + " v" + (division.products.length + 1), budget / 2, budget / 2);
             }
         }
     }
