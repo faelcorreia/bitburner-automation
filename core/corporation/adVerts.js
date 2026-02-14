@@ -15,7 +15,8 @@ class AdVertsManager extends Division {
     hireAdVert() {
         let cost = this.ns.corporation.getHireAdVertCost(this.division.name);
         let funds = this.ns.corporation.getCorporation().funds;
-        if (cost < funds * 0.005) {
+        
+        if (cost < funds * 0.01) {
             this.ns.corporation.hireAdVert(this.division.name);
         }
     }

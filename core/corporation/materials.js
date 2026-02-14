@@ -38,6 +38,12 @@ export async function main(ns) {
     let materialsManager = new MaterialsManager(ns, cmd.divisionName);
     for (let i in ns.enums.CityName) {
         let cityName = ns.enums.CityName[i];
+        if (!materialsManager.inCity(cityName)) {
+            continue;
+        }
+        if (!ns.corporation.hasWarehouse(cmd.divisionName, cityName)) {
+            continue;
+        }
         materialsManager.manageMaterials(cityName);
     }
 }

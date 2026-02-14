@@ -17,7 +17,6 @@ export class ProductsManager extends Division {
     manageProducts(budget, cityName) {
         if (this.industryData.makesProducts) {
             let researching = false;
-            let full = this.division.products.length == this.division.maxProducts;
             for (let productName of this.division.products) {
                 let product = this.ns.corporation.getProduct(this.division.name, cityName, productName);
                 if (product.developmentProgress < 100) {
@@ -32,8 +31,8 @@ export class ProductsManager extends Division {
                     }
                 }
             }
-            if (!full && !researching) {
-                this.ns.corporation.makeProduct(this.division.name, cityName, this.division.type + " v" + (division.products.length + 1), budget / 2, budget / 2);
+            if (this.division.products.length < this.division.maxProducts && !researching) {
+                this.ns.corporation.makeProduct(this.division.name, cityName, this.division.type + " v" + (this.division.products.length + 1), budget / 2, budget / 2);
             }
         }
     }
@@ -46,7 +45,7 @@ export async function main(ns) {
     ]);
 
     ns.print("Managing products...");
-    let budget = ns.corporation.getCorporation().funds * 0.1;
+    let budget = ns.corporation.getCorporation().funds * 0.2;
     let productsManager = new ProductsManager(ns, cmd.divisionName);
     let division = productsManager.division;
     for (let i in ns.enums.CityName) {

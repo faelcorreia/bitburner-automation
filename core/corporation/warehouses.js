@@ -30,7 +30,7 @@ class WarehousesManager extends Division {
         let funds = this.ns.corporation.getCorporation().funds;
         let cost = this.ns.corporation.getUpgradeWarehouseCost(this.division.name, cityName);
         let warehouse = this.ns.corporation.getWarehouse(this.division.name, cityName);
-        if (warehouse.level < max && cost < funds) {
+        if ((max > 0 && warehouse.level < max) || (max <= 0 && cost < funds * 0.005)) {
             this.ns.corporation.upgradeWarehouse(this.division.name, cityName);
         }
     }

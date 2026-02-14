@@ -1,4 +1,5 @@
 import { Division } from "core/corporation/division";
+import * as Config from "config/config";
 
 export class BoostMaterialsManager extends Division {
     /**
@@ -15,24 +16,31 @@ export class BoostMaterialsManager extends Division {
      * @returns {any[]}
      */
     getBoostMaterialsData(cityName) {
-        let boostMaterialsData = [
-            {
+        let boostMaterialsData = [];
+        if (this.industryData.aiCoreFactor) {
+            boostMaterialsData.push({
                 name: "AI Cores",
                 coefficient: this.industryData.aiCoreFactor
-            },
-            {
+            });
+        }
+        if (this.industryData.hardwareFactor) {
+            boostMaterialsData.push({
                 name: "Hardware",
                 coefficient: this.industryData.hardwareFactor
-            },
-            {
+            });
+        }
+        if (this.industryData.realEstateFactor) {
+            boostMaterialsData.push({
                 name: "Real Estate",
                 coefficient: this.industryData.realEstateFactor
-            },
-            {
+            });
+        }
+        if (this.industryData.robotFactor) {
+            boostMaterialsData.push({
                 name: "Robots",
                 coefficient: this.industryData.robotFactor
-            }
-        ];
+            });
+        }
         for (let material of boostMaterialsData) {
             material.size = this.ns.corporation.getMaterialData(material.name).size
             material.stored = this.ns.corporation.getMaterial(this.division.name, cityName, material.name).stored;
@@ -64,9 +72,11 @@ export class BoostMaterialsManager extends Division {
             const otherS = totalS - material.size;
 
             const numerator = boostStorage - 500 * ((material.size / material.coefficient) * otherC - otherS);
+
             const denominator = totalC / material.coefficient;
 
             const amount = (numerator / denominator) / material.size;
+
 
             if (amount < 0) {
                 hasNegative = true;
@@ -119,7 +129,8 @@ export class BoostMaterialsManager extends Division {
                     producedQuantity += maxSpace;
                 }
             }
-        } else if (this.industryData.makesMaterials) {
+        }
+        if (this.industryData.makesMaterials) {
             for (let materialName of this.industryData.producedMaterials) {
                 let material = this.ns.corporation.getMaterial(this.division.name, cityName, materialName);
                 let materialData = this.ns.corporation.getMaterialData(materialName);
@@ -131,11 +142,11 @@ export class BoostMaterialsManager extends Division {
         // Storage for required materials
         let totalSpaceRequired = 0;
         for (let materialName in this.industryData.requiredMaterials) {
-            let material = this.ns.corporation.getMaterialData(materialName);
-            totalSpaceRequired += this.industryData.requiredMaterials[materialName] * material.size * producedQuantity;
+            let materialData = this.ns.corporation.getMaterialData(materialName);
+            totalSpaceRequired += this.industryData.requiredMaterials[materialName] * materialData.size * producedQuantity;
         }
         let warehouse = this.ns.corporation.getWarehouse(this.division.name, cityName);
-        let separatedSpace = Math.max(Math.max(totalSpaceProduced, totalSpaceRequired) * 1.1, warehouse.size * 0.1);
+        let separatedSpace = Math.max(Math.max(totalSpaceProduced, totalSpaceRequired) * 1.2, warehouse.size * 0.2);
         return warehouse.size - separatedSpace;
     }
 
@@ -167,25 +178,43 @@ export class BoostMaterialsManager extends Division {
             }
         }
     }
+
+    /**
+     * Stop buying boost materials
+     * @param {string} cityName 
+     */
+    killSwitch(cityName) {
+        for (let material of this.getBoostMaterialsData(cityName)) {
+            this.ns.corporation.buyMaterial(this.division.name, cityName, material.name, 0);
+        }
+    }
 }
 
 /** @param {NS} ns */
 export async function main(ns) {
     let cmd = ns.flags([
-        ["divisionName", null]
+        ["divisionName", null],
+        ["mode", null]
     ]);
 
     ns.print("Managing boost materials...");
     let boostMaterialsManager = new BoostMaterialsManager(ns, cmd.divisionName);
+
     let corporation = ns.corporation.getCorporation();
     for (let i in ns.enums.CityName) {
         let cityName = ns.enums.CityName[i];
         if (!boostMaterialsManager.inCity(cityName)) {
             continue;
         }
-        // 50% of revenue per second (for all cities and divisions)
-        let budget = (corporation.revenue * 0.5) / (6 * corporation.divisions.length);
-
-        boostMaterialsManager.manageBoostMaterials(budget, cityName);
+        if (!ns.corporation.hasWarehouse(cmd.divisionName, cityName)) {
+            continue;
+        }
+        if (cmd.mode === Config.CORPORATION_MODES.PROFIT) {
+            boostMaterialsManager.killSwitch(cityName);
+        } else {
+            // 50% of revenue per second (for all cities and divisions)
+            let budget = (corporation.revenue * 0.5) / (6 * corporation.divisions.length);
+            boostMaterialsManager.manageBoostMaterials(budget, cityName);
+        }
     }
 }

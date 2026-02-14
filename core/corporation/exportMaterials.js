@@ -12,7 +12,7 @@ export async function main(ns) {
         if (!ns.corporation.getDivision(cmd.sourceDivisionName).cities.includes(cityName)) {
             continue;
         }
-        if (!ns.corporation.hasWarehouse(cmd.sourceDivisionName, cityName)) {
+        if (!ns.corporation.hasWarehouse(cmd.sourceDivisionName, cityName) || !ns.corporation.hasWarehouse(cmd.targetDivisionName, cityName)) {
             continue;
         }
         for (let materialName of cmd.material) {

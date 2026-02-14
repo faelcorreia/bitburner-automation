@@ -1,6 +1,6 @@
 import { Division } from "core/corporation/division";
 
-class ResearchManager extends Division {
+export class ResearchManager extends Division {
     /**
      * @param {NS} ns 
      * @param {string} divisionName 
@@ -16,18 +16,39 @@ class ResearchManager extends Division {
         ];
         this.researchesEmployee = [
             ["Automatic Drug Administration", "Go-Juice"],
-            ["CPH4 Injections"],
+            ["Automatic Drug Administration", "CPH4 Injections"],
             ["Overclock"],
             ["Sti.mu"]
         ];
         this.researchesProduction = [
             ["Drones", "Drones - Assembly"],
-            ["Drones - Transport"],
+            ["Drones", "Drones - Transport"],
             ["Self-Correcting Assemblers"]
         ];
         this.researchesProduct = [
             ["uPgrade: Fulcrum"]
         ];
+    }
+
+    /**
+     * Check if all unlocked
+     */
+    isAllUnlocked() {
+        let allResearches = [];
+        let allUnlocked = true;
+        allResearches = allResearches.concat(this.researchHiTech);
+        allResearches = allResearches.concat(this.researchMarketTA);
+        allResearches = allResearches.concat(this.researchesEmployee);
+        allResearches = allResearches.concat(this.researchesProduction);
+        allResearches = allResearches.concat(this.researchesProduct);
+        for (let researchSet of allResearches) {
+            for (let researchName of researchSet) {
+                if (!this.ns.corporation.hasResearched(this.division.name, researchName)) {
+                    allUnlocked = false;
+                }
+            }
+        }
+        return allUnlocked;
     }
 
     /**
