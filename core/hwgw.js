@@ -106,34 +106,38 @@ export class HWGW {
             target.params.lastPhaseCount += data.phase === target.params.lastPhase ? 1 : 0;
 
             let debug = this.debug[data.attackId];
-            debug[data.phase].actualTime.push(data.time);
-            debug[data.phase].actualRet.push(data.ret);
+            if (debug) {
+                debug[data.phase].actualTime.push(data.time);
+                debug[data.phase].actualRet.push(data.ret);
 
-            let difference = Math.abs(debug[data.phase].expectedTime - data.time);
-            if (difference > 100) {
-                debug.unsyncedPhases.add(data.phase)
+                let difference = Math.abs(debug[data.phase].expectedTime - data.time);
+                if (difference > 100) {
+                    debug.unsyncedPhases.add(data.phase)
+                }
             }
             // All last phases scheduled finished
             if (target.params.lastPhaseCount === target.params.lastPhaseSize) {
                 // Wait a little bit
                 await this.ns.sleep(Config.HWGW_INTERVAL);
                 // Shows unsynced batches on console
-                if (debug.unsyncedPhases.size > 0) {
-                    console.log("Unsynced:");
-                    console.log(debug);
-                }
-                // Shows stable batches with low money or high security
-                if (target.params.mode === Config.HWGW_MODES.STABLE) {
-                    if (this.ns.getServerSecurityLevel(target.name) > this.ns.getServerMinSecurityLevel(target.name)) {
-                        console.log("Insufficient stable mode: High security: ");
+                if (debug) {
+                    if (debug.unsyncedPhases.size > 0) {
+                        console.log("Unsynced:");
                         console.log(debug);
                     }
-                    if (this.ns.getServerMoneyAvailable(target.name) < this.ns.getServerMaxMoney(target.name)) {
-                        console.log("Insufficient stable mode: Low money: ");
-                        console.log(debug);
+                    // Shows stable batches with low money or high security
+                    if (target.params.mode === Config.HWGW_MODES.STABLE) {
+                        if (this.ns.getServerSecurityLevel(target.name) > this.ns.getServerMinSecurityLevel(target.name)) {
+                            console.log("Insufficient stable mode: High security: ");
+                            console.log(debug);
+                        }
+                        if (this.ns.getServerMoneyAvailable(target.name) < this.ns.getServerMaxMoney(target.name)) {
+                            console.log("Insufficient stable mode: Low money: ");
+                            console.log(debug);
+                        }
                     }
+                    delete this.debug[data.attackId];
                 }
-                delete this.debug[data.attackId];
                 this.network.resetNetwork();
                 this.ns.print("Attack on " + target.name + " stopped");
                 if (!this.attemptAttackTarget(target)) {
@@ -194,6 +198,10 @@ export class HWGW {
         } else if (moneyAvailable < maxMoney) {
             weakenGrowDelay = 0;
             growDelay = (weakenTime - growTime) - Config.HWGW_INTERVAL;
+            if (growDelay < 0) {
+                weakenGrowDelay += Math.abs(growDelay);
+                growDelay = 0;
+            }
             mode = Config.HWGW_MODES.MONEY;
             lastPhase = Config.HWGW_PHASES.WEAKEN_GROW;
         } else {
