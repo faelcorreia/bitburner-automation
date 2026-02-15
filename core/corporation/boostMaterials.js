@@ -45,8 +45,8 @@ export class BoostMaterialsManager extends Division {
             material.size = this.ns.corporation.getMaterialData(material.name).size
             material.stored = this.ns.corporation.getMaterial(this.division.name, cityName, material.name).stored;
         }
-        let boostStorage = this.__getBoostStorage(cityName);
-        let boostMaterialAmount = this.__getBestAmount(boostMaterialsData, boostStorage);
+        let boostStorage = this.#getBoostStorage(cityName);
+        let boostMaterialAmount = this.#getBestAmount(boostMaterialsData, boostStorage);
         for (let material of boostMaterialsData) {
             material.amount = boostMaterialAmount[material.name];
         }
@@ -60,7 +60,7 @@ export class BoostMaterialsManager extends Division {
      * @param {number} boostStorage
      * @returns {any}
      */
-    __getBestAmount(boostMaterialsData, boostStorage) {
+    #getBestAmount(boostMaterialsData, boostStorage) {
         if (boostMaterialsData.length === 0) return {};
         const totalC = boostMaterialsData.reduce((a, b) => a + b.coefficient, 0);
         const totalS = boostMaterialsData.reduce((a, b) => a + b.size, 0);
@@ -99,7 +99,7 @@ export class BoostMaterialsManager extends Division {
             });
 
             // Recursion with remaining elements
-            const subResults = this.__getBestAmount(filteredMaterials, boostStorage);
+            const subResults = this.#getBestAmount(filteredMaterials, boostStorage);
             return Object.assign(finalResults, subResults);
         }
 
@@ -116,7 +116,7 @@ export class BoostMaterialsManager extends Division {
      * @param {string} cityName 
      * @returns {number}
      */
-    __getBoostStorage(cityName) {
+    #getBoostStorage(cityName) {
         // Storage for products or materials produced
         let totalSpaceProduced = 0;
         let producedQuantity = 0;

@@ -8,7 +8,7 @@ class CorporationManager {
      */
     constructor(ns) {
         this.ns = ns;
-        this.corporation = this.__createCorporation();
+        this.corporation = this.#createCorporation();
     }
 
     /**
@@ -16,7 +16,7 @@ class CorporationManager {
      * @param {string} scriptPath 
      * @param  {...any} args 
      */
-    async __syncRun(scriptPath, ...args) {
+    async #syncRun(scriptPath, ...args) {
         let pid = this.ns.run(scriptPath, 1, ...args);
         if (pid > 0) {
             while (this.ns.isRunning(pid, "home")) {
@@ -29,7 +29,7 @@ class CorporationManager {
      * Create a corporation, if it is not created
      * @returns {any}
      */
-    __createCorporation() {
+    #createCorporation() {
         if (this.ns.corporation.canCreateCorporation()) {
             let selfFund = false;
             if (this.ns.getPlayer().money >= Config.CORPORATION_COST) {
@@ -45,8 +45,8 @@ class CorporationManager {
      * @param {string} divisionType
      */
     async createDivision(divisionType) {
-        await this.__syncRun(
-            "core/corporation/createDivision.js",
+        await this.#syncRun(
+            "core/corporation/division.js",
             "--divisionType", divisionType
         );
         let division = null;
@@ -68,14 +68,14 @@ class CorporationManager {
      */
     async manageDivision(divisionName, maxWarehouse = 2, supportDivision = true) {
         // Purchase warehouses
-        await this.__syncRun(
+        await this.#syncRun(
             "core/corporation/warehouses.js",
             "--divisionName", divisionName,
             "--max", maxWarehouse
         );
         // Expand division to cities
-        await this.__syncRun(
-            "core/corporation/expandCities.js",
+        await this.#syncRun(
+            "core/corporation/cities.js",
             "--divisionName", divisionName
         );
         let supportArg = "";
@@ -83,30 +83,29 @@ class CorporationManager {
             supportArg = "--support";
         }
 
-        // Set production mode
-        await this.__syncRun(
+        // Manage employees
+        await this.#syncRun(
             "core/corporation/employees.js",
             "--divisionName", divisionName,
             supportArg
         );
         // Manage boost materials
-        await this.__syncRun(
+        await this.#syncRun(
             "core/corporation/boostMaterials.js",
-            "--divisionName", divisionName,
-            "--mode", Config.CORPORATION_MODES.RESEARCH
+            "--divisionName", divisionName
         );
         // Manage materials
-        await this.__syncRun(
+        await this.#syncRun(
             "core/corporation/materials.js",
             "--divisionName", divisionName
         );
         // Manage products
-        await this.__syncRun(
+        await this.#syncRun(
             "core/corporation/products.js",
             "--divisionName", divisionName
         )
         // Manage researches
-        await this.__syncRun(
+        await this.#syncRun(
             "core/corporation/researches.js",
             "--divisionName", divisionName
         )
@@ -119,7 +118,7 @@ class CorporationManager {
      * @param {string} materialName 
      */
     async setExportRoute(sourceDivisionName, targetDivisionName, materialName) {
-        await this.__syncRun(
+        await this.#syncRun(
             "core/corporation/exportMaterials.js",
             "--sourceDivisionName", sourceDivisionName,
             "--targetDivisionName", targetDivisionName,
@@ -133,7 +132,7 @@ class CorporationManager {
             args.push("--upgrade");
             args.push(upgrade);
         }
-        await this.__syncRun(
+        await this.#syncRun(
             "core/corporation/upgrades.js",
             "--max", max,
             ...args
@@ -145,7 +144,7 @@ class CorporationManager {
      * @param {string} divisionName 
      */
     async hireAdverts(divisionName) {
-        await this.__syncRun(
+        await this.#syncRun(
             "core/corporation/adVerts.js",
             "--divisionName", divisionName
         );
@@ -179,7 +178,6 @@ export async function main(ns) {
     divisions.Agriculture.support = false;
 
     let maxEmployees = 4;
-    let maxAdverts = 3;
     let maxMainWarehouse = 4;
     let maxSupportWarehouse = 0;
     let upgrades = [];
@@ -192,7 +190,6 @@ export async function main(ns) {
         }
         if (round >= 2) {
             maxEmployees = 8;
-            maxAdverts = 8;
             maxMainWarehouse = 20;
             maxSupportWarehouse = 5;
             upgrades = upgrades.concat(["Smart Factories"]);
@@ -205,7 +202,6 @@ export async function main(ns) {
         }
         // Checks if round 3
         if (round >= 3) {
-            maxAdverts = 10;
             maxMainWarehouse = 0; // Unlimited
             upgrades = upgrades.concat(["Nuoptimal Nootropic Injector Implants", "Speech Processor Implants", "Neural Accelerators", "FocusWires", "ABC SalesBots", "Project Insight"]);
 
