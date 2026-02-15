@@ -66,8 +66,7 @@ class CorporationManager {
      * @param {number} researchPoints 
      * @param {number} maxWarehouse
      */
-    async manageDivision(divisionName, researchPoints = 0, maxWarehouse = 2, supportDivision = true) {
-        let division = this.ns.corporation.getDivision(divisionName);
+    async manageDivision(divisionName, maxWarehouse = 2, supportDivision = true) {
         // Purchase warehouses
         await this.__syncRun(
             "core/corporation/warehouses.js",
@@ -83,22 +82,13 @@ class CorporationManager {
         if (supportDivision) {
             supportArg = "--support";
         }
-        if (division.researchPoints < researchPoints) {
-            // Set research mode
-            await this.__syncRun(
-                "core/corporation/employees.js",
-                "--divisionName", divisionName,
-                supportArg
-            );
-        } else {
-            // Set production mode
-            await this.__syncRun(
-                "core/corporation/employees.js",
-                "--divisionName", divisionName,
-                "--mode", Config.CORPORATION_MODES.PRODUCTION,
-                supportArg
-            );
-        }
+
+        // Set production mode
+        await this.__syncRun(
+            "core/corporation/employees.js",
+            "--divisionName", divisionName,
+            supportArg
+        );
         // Manage boost materials
         await this.__syncRun(
             "core/corporation/boostMaterials.js",
@@ -192,10 +182,7 @@ export async function main(ns) {
     let maxAdverts = 3;
     let maxMainWarehouse = 4;
     let maxSupportWarehouse = 0;
-    let maxMainResearchPoints = 55;
-    let maxSupportResearchPoints = 0;
     let upgrades = [];
-    let profitMode = false;
     while (true) {
         let offer = ns.corporation.getInvestmentOffer();
         let round = offer.round;
@@ -207,10 +194,8 @@ export async function main(ns) {
             maxEmployees = 8;
             maxAdverts = 8;
             maxMainWarehouse = 20;
-            maxMainResearchPoints = 700;
             maxSupportWarehouse = 5;
-            maxSupportResearchPoints = 390;
-            upgrades.concat(["Smart Factories"]);
+            upgrades = upgrades.concat(["Smart Factories"]);
 
             divisions.Chemical.division = await corporationManager.createDivision("Chemical");
             divisions.Chemical.created = true;
@@ -222,9 +207,7 @@ export async function main(ns) {
         if (round >= 3) {
             maxAdverts = 10;
             maxMainWarehouse = 0; // Unlimited
-            maxMainResearchPoints = Number.POSITIVE_INFINITY;
-            maxSupportResearchPoints = Number.POSITIVE_INFINITY;
-            upgrades.concat(["Nuoptimal Nootropic Injector Implants", "Speech Processor Implants", "Neural Accelerators", "FocusWires", "ABC SalesBots", "Project Insight"]);
+            upgrades = upgrades.concat(["Nuoptimal Nootropic Injector Implants", "Speech Processor Implants", "Neural Accelerators", "FocusWires", "ABC SalesBots", "Project Insight"]);
 
             divisions.Tobacco.division = await corporationManager.createDivision("Tobacco");
             divisions.Tobacco.created = true;
@@ -234,10 +217,8 @@ export async function main(ns) {
             await corporationManager.manageUpgrades(["Wilson Analytics"], 0.1);
         }
         if (round >= 4) {
-            //maxMainResearchPoints = Number.NEGATIVE_INFINITY;
-            //maxSupportResearchPoints = Number.NEGATIVE_INFINITY;
             maxSupportWarehouse = 0;
-            let newDivisions = {
+            let newDivisionsTypes = {
                 "Water Utilities": true,
                 "Mining": true,
                 "Refinery": true,
@@ -246,10 +227,10 @@ export async function main(ns) {
                 "Pharmaceutical": false
             };
 
-            for (let newDivision in newDivisions) {
-                divisions[newDivision].division = await corporationManager.createDivision(newDivision);
-                divisions[newDivision].created = true;
-                divisions[newDivision].support = newDivisions[newDivision];
+            for (let newDivisionType in newDivisionsTypes) {
+                divisions[newDivisionType].division = await corporationManager.createDivision(newDivisionType);
+                divisions[newDivisionType].created = true;
+                divisions[newDivisionType].support = newDivisionsTypes[newDivisionType];
             }
 
             await corporationManager.setExportRoute(divisions["Water Utilities"].division.name, divisions.Agriculture.division.name, "Water");
@@ -259,7 +240,44 @@ export async function main(ns) {
             await corporationManager.setExportRoute(divisions["Refinery"].division.name, divisions["Computer Hardware"].division.name, "Metal");
             await corporationManager.setExportRoute(divisions["Computer Hardware"].division.name, divisions["Mining"].division.name, "Hardware");
             await corporationManager.setExportRoute(divisions["Computer Hardware"].division.name, divisions["Software"].division.name, "Hardware");
+            await corporationManager.setExportRoute(divisions["Computer Hardware"].division.name, divisions["Water Utilities"].division.name, "Hardware");
 
+        }
+        if (round === 5) {
+            let newDivisionsTypes = {
+                "Healthcare": false,
+                "Robotics": false,
+                "Real Estate": false,
+                "Restaurant": false,
+                "Fishing": false,
+                "Spring Water": false
+            };
+
+            for (let newDivisionType in newDivisionsTypes) {
+                divisions[newDivisionType].division = await corporationManager.createDivision(newDivisionType);
+                divisions[newDivisionType].created = true;
+                divisions[newDivisionType].support = newDivisionsTypes[newDivisionType];
+            }
+
+            for (let divisionType in divisions) {
+                divisions[divisionType].support = false;
+            }
+
+            await corporationManager.setExportRoute(divisions["Agriculture"].division.name, divisions["Healthcare"].division.name, "Food");
+            await corporationManager.setExportRoute(divisions["Pharmaceutical"].division.name, divisions["Healthcare"].division.name, "Drugs");
+            await corporationManager.setExportRoute(divisions["Software"].division.name, divisions["Healthcare"].division.name, "AI Cores");
+            await corporationManager.setExportRoute(divisions["Computer Hardware"].division.name, divisions["Robotics"].division.name, "Hardware");
+            await corporationManager.setExportRoute(divisions["Software"].division.name, divisions["Robotics"].division.name, "AI Cores");
+            await corporationManager.setExportRoute(divisions["Robotics"].division.name, divisions["Healthcare"].division.name, "Robots");
+            await corporationManager.setExportRoute(divisions["Refinery"].division.name, divisions["Real Estate"].division.name, "Metal");
+            await corporationManager.setExportRoute(divisions["Agriculture"].division.name, divisions["Real Estate"].division.name, "Plants");
+            await corporationManager.setExportRoute(divisions["Water Utilities"].division.name, divisions["Real Estate"].division.name, "Water");
+            await corporationManager.setExportRoute(divisions["Computer Hardware"].division.name, divisions["Real Estate"].division.name, "Hardware");
+            await corporationManager.setExportRoute(divisions["Water Utilities"].division.name, divisions["Restaurant"].division.name, "Water");
+            await corporationManager.setExportRoute(divisions["Agriculture"].division.name, divisions["Restaurant"].division.name, "Food");
+            await corporationManager.setExportRoute(divisions["Agriculture"].division.name, divisions["Fishing"].division.name, "Plants");
+            await corporationManager.setExportRoute(divisions["Fishing"].division.name, divisions["Restaurant"].division.name, "Food");
+            await corporationManager.setExportRoute(divisions["Spring Water"].division.name, divisions["Real Estate"].division.name, "Water");
         }
         for (let divisionType in divisions) {
             if (!divisions[divisionType].created) {
@@ -267,18 +285,13 @@ export async function main(ns) {
             }
             let support = divisions[divisionType].support;
             let division = divisions[divisionType].division;
-            let maxResearchPoints = maxMainResearchPoints;
             let maxWarehouse = maxMainWarehouse;
             if (support) {
-                maxResearchPoints = maxSupportResearchPoints;
                 maxWarehouse = maxSupportWarehouse;
             } else {
                 await corporationManager.hireAdverts(division.name);
             }
-            if (profitMode) {
-                maxResearchPoints = 0;
-            }
-            await corporationManager.manageDivision(division.name, maxResearchPoints, maxWarehouse, support);
+            await corporationManager.manageDivision(division.name, maxWarehouse, support);
         }
 
         await corporationManager.manageUpgrades(upgrades, 0.01);

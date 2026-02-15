@@ -11,10 +11,13 @@ class UpgradesManager {
      * @param {number} budget 
      */
     manageUpgrades(upgrades, budget) {
+        let cost = 0;
         for (let upgrade of upgrades) {
-            let cost = this.ns.corporation.getUpgradeLevelCost(upgrade);
-            if (cost < budget) {
+            cost = this.ns.corporation.getUpgradeLevelCost(upgrade);
+            while (cost < budget) {
+                budget -= cost;
                 this.ns.corporation.levelUpgrade(upgrade);
+                cost = this.ns.corporation.getUpgradeLevelCost(upgrade);
             }
         }
     }

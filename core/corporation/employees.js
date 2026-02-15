@@ -57,14 +57,11 @@ class EmployeesManager extends Division {
 
     /**
      * Assign employees based on the mode
-     * @param {string} mode 
      * @param {string} cityName 
      * @returns {void}
      */
-    setEmployeesMode(mode, cityName) {
+    setEmployeesMode(cityName) {
         this.ns.corporation.getConstants().employeePositions
-        if (!Object.values(Config.CORPORATION_MODES).includes(mode))
-            return;
         this.removeAssignedEmployees(cityName);
         let office = this.ns.corporation.getOffice(this.division.name, cityName);
         let positions = {};
@@ -76,6 +73,7 @@ class EmployeesManager extends Division {
         }
         let perPosition = 0;
         let research = 0;
+        let mode = null;
         if (this.researchManager.isAllUnlocked()) {
             mode = Config.CORPORATION_MODES.PRODUCTION;
         } else {
@@ -156,6 +154,6 @@ export async function main(ns) {
         employeesManager.manageEmployeesHappiness(cityName);
         employeesManager.upgradeOffice(cityName);
         employeesManager.hireEmployees(cityName);
-        employeesManager.setEmployeesMode(cmd.mode, cityName);
+        employeesManager.setEmployeesMode(cityName);
     }
 }

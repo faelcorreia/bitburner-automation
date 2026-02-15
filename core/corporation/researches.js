@@ -40,7 +40,9 @@ export class ResearchManager extends Division {
         allResearches = allResearches.concat(this.researchMarketTA);
         allResearches = allResearches.concat(this.researchesEmployee);
         allResearches = allResearches.concat(this.researchesProduction);
-        allResearches = allResearches.concat(this.researchesProduct);
+        if (this.division.makesProducts) {
+            allResearches = allResearches.concat(this.researchesProduct);
+        }
         for (let researchSet of allResearches) {
             for (let researchName of researchSet) {
                 if (!this.ns.corporation.hasResearched(this.division.name, researchName)) {

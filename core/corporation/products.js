@@ -33,6 +33,7 @@ export class ProductsManager extends Division {
             }
             if (this.division.products.length < this.division.maxProducts && !researching) {
                 this.ns.corporation.makeProduct(this.division.name, cityName, this.division.type + " v" + (this.division.products.length + 1), budget / 2, budget / 2);
+                this.division = this.ns.corporation.getDivision(this.division.name);
             }
         }
     }
