@@ -142,6 +142,7 @@ class EmployeesManager extends Division {
 export async function main(ns) {
     let cmd = ns.flags([
         ["divisionName", null],
+        ["max", 0],
         ["support", false]
     ]);
     ns.print("Managing employees...");
@@ -152,8 +153,10 @@ export async function main(ns) {
             continue;
         }
         employeesManager.manageEmployeesHappiness(cityName);
-        employeesManager.upgradeOffice(cityName);
-        employeesManager.hireEmployees(cityName);
+        if (cmd.max === 0 || (cmd.max > 0 && ns.corporation.getOffice(cmd.divisionName, cityName).size < cmd.max))
+            employeesManager.upgradeOffice(cityName);
+        if (cmd.max === 0 || (cmd.max > 0 && ns.corporation.getOffice(cmd.divisionName, cityName).numEmployees < cmd.max))
+            employeesManager.hireEmployees(cityName);
         employeesManager.setEmployeesMode(cityName);
     }
 }
