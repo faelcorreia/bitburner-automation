@@ -207,6 +207,10 @@ export class HWGW {
         } else {
             weakenHackDelay = 0;
             hackDelay = (weakenTime - hackTime) - Config.HWGW_INTERVAL;
+            if (hackDelay < 0) {
+                weakenHackDelay += Math.abs(hackDelay);
+                hackDelay = 0;
+            }
             growDelay = (weakenTime - growTime) + Config.HWGW_INTERVAL;
             weakenGrowDelay = ((growDelay + growTime) - weakenTime) + Config.HWGW_INTERVAL;
             mode = Config.HWGW_MODES.STABLE;
