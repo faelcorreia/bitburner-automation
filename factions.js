@@ -49,7 +49,6 @@ export async function main(ns) {
     let utils = new Utils(ns);
     utils.killOthers();
 
-
     while (true) {
         const header = ["FACTION", "STATUS", "REP", "FAVOR", "REP TO DONATE", "REP TO NEXT AUG", "COMPANY REP", "OWNED EX. AUGS"];
         let tableData = [header];
