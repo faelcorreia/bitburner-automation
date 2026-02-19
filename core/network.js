@@ -342,15 +342,15 @@ export class Network {
             if (!(cores in serversByCores)) {
                 serversByCores[cores] = {
                     servers: [],
-                    freePoolRAM: 0
+                    maxRAM: 0
                 };
             }
             serversByCores[cores].servers.push(server);
-            serversByCores[cores].freePoolRAM += this.#getFreeRam(server);
+            serversByCores[cores].maxRAM = Math.max(serversByCores[cores].maxRAM, this.#getFreeRam(server));
         }
 
         let coresList = Object.keys(serversByCores).map((x) => parseInt(x));
-        coresList.sort((a, b) => serversByCores[b].freePoolRAM - serversByCores[a].freePoolRAM);
+        coresList.sort((a, b) => serversByCores[b].maxRAM - serversByCores[a].maxRAM);
         for (let cores of coresList) {
             let serversFreeRAM = [];
             let servers = serversByCores[cores].servers;
