@@ -146,7 +146,7 @@ export class BoostMaterialsManager extends Division {
             totalSpaceRequired += this.industryData.requiredMaterials[materialName] * materialData.size * producedQuantity;
         }
         let warehouse = this.ns.corporation.getWarehouse(this.division.name, cityName);
-        let separatedSpace = Math.max(Math.max(totalSpaceProduced, totalSpaceRequired) * 1.1, warehouse.size * 0.1);
+        let separatedSpace = Math.max(Math.max(totalSpaceProduced, totalSpaceRequired) * 1.2, warehouse.size * 0.2);
         return warehouse.size - separatedSpace;
     }
 
