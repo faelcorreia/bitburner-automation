@@ -82,7 +82,7 @@ export class ResearchManager extends Division {
      */
     buyAllResearch() {
         this.buyResearches(this.researchHiTech, 1);
-        this.buyResearches(this.researchMarketTA, 0.8);
+        this.buyResearches(this.researchMarketTA, 1);
         this.buyResearches(this.researchesEmployee, 0.2);
         this.buyResearches(this.researchesProduction, 0.1);
         if (this.division.makesProducts) {

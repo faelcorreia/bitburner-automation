@@ -178,23 +178,12 @@ export class BoostMaterialsManager extends Division {
             }
         }
     }
-
-    /**
-     * Stop buying boost materials
-     * @param {string} cityName 
-     */
-    killSwitch(cityName) {
-        for (let material of this.getBoostMaterialsData(cityName)) {
-            this.ns.corporation.buyMaterial(this.division.name, cityName, material.name, 0);
-        }
-    }
 }
 
 /** @param {NS} ns */
 export async function main(ns) {
     let cmd = ns.flags([
-        ["divisionName", null],
-        ["mode", null]
+        ["divisionName", null]
     ]);
 
     ns.print("Managing boost materials...");
@@ -209,12 +198,8 @@ export async function main(ns) {
         if (!ns.corporation.hasWarehouse(cmd.divisionName, cityName)) {
             continue;
         }
-        if (cmd.mode === Config.CORPORATION_MODES.PROFIT) {
-            boostMaterialsManager.killSwitch(cityName);
-        } else {
-            // 50% of revenue per second (for all cities and divisions)
-            let budget = (corporation.revenue * 0.5) / (6 * corporation.divisions.length);
-            boostMaterialsManager.manageBoostMaterials(budget, cityName);
-        }
+        // 50% of revenue per second (for all cities and divisions)
+        let budget = (corporation.revenue * 0.5) / (6 * corporation.divisions.length);
+        boostMaterialsManager.manageBoostMaterials(budget, cityName);
     }
 }

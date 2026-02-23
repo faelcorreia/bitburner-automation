@@ -3,7 +3,7 @@ export async function main(ns) {
     let cmd = ns.flags([
         ["sourceDivisionName", null],
         ["targetDivisionName", null],
-        ["material", []],
+        ["material", []]
     ]);
     let amount = "(IPROD+IINV/10)*(-1)";
     ns.print("Checking export materials...");
@@ -24,7 +24,8 @@ export async function main(ns) {
                     ns.corporation.exportMaterial(cmd.sourceDivisionName, cityName, cmd.targetDivisionName, cityName, materialName, amount);
                 }
             } else {
-                ns.corporation.exportMaterial(cmd.sourceDivisionName, cityName, cmd.targetDivisionName, cityName, materialName, amount);
+                if (ns.corporation.hasUnlock("Export"))
+                    ns.corporation.exportMaterial(cmd.sourceDivisionName, cityName, cmd.targetDivisionName, cityName, materialName, amount);
             }
 
         }

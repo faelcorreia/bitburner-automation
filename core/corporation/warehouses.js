@@ -14,11 +14,36 @@ class WarehousesManager extends Division {
      * @param {string} cityName 
      * @returns {boolean}
      */
-    purchaseWarehouse(cityName) {
+    tryPurchaseWarehouse(cityName) {
         if (!this.ns.corporation.hasWarehouse(this.division.name, cityName)) {
             this.ns.corporation.purchaseWarehouse(this.division.name, cityName);
         }
         return this.ns.corporation.hasWarehouse(this.division.name, cityName);
+    }
+
+    /**
+     * Get max warehouse allowed to even all cities
+     * @param {number} max 
+     * @returns {number}
+     */
+    getMax(max) {
+        for (let i in this.ns.enums.CityName) {
+            let cityName = this.ns.enums.CityName[i];
+            if (!this.inCity(cityName)) {
+                continue;
+            }
+            if (this.ns.corporation.hasWarehouse(this.division.name, cityName)) {
+                let warehouse = this.ns.corporation.getWarehouse(this.division.name, cityName);
+                if (warehouse.level + 1 < max) {
+                    max = warehouse.level + 1;
+                }
+            } else {
+                // Forbid upgrade as we need to purchase all warehouse first
+                max = -1;
+                break;
+            }
+        }
+        return max;
     }
 
     /**
@@ -45,14 +70,15 @@ export async function main(ns) {
 
     ns.print("Checking warehouses...");
     let warehousesManager = new WarehousesManager(ns, cmd.divisionName);
+    let max = warehousesManager.getMax(cmd.max);
     for (let i in ns.enums.CityName) {
         let cityName = ns.enums.CityName[i];
         if (!warehousesManager.inCity(cityName)) {
             continue;
         }
-        let hasWarehouse = warehousesManager.purchaseWarehouse(cityName);
-        if (hasWarehouse) {
-            warehousesManager.upgradeWarehouse(cityName, cmd.max);
+        let hasWarehouse = warehousesManager.tryPurchaseWarehouse(cityName);
+        if (max > -1 && hasWarehouse) {
+            warehousesManager.upgradeWarehouse(cityName, max);
         }
     }
 }

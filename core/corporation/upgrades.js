@@ -8,12 +8,13 @@ class UpgradesManager {
 
     /**
      * @param {string[]} upgrades 
-     * @param {number} budget 
+     * @param {number} max 
      */
-    manageUpgrades(upgrades, budget) {
+    manageUpgrades(upgrades, max) {
         let cost = 0;
         for (let upgrade of upgrades) {
-            cost = this.ns.corporation.getUpgradeLevelCost(upgrade);
+            let budget = this.ns.corporation.getCorporation().funds * max;
+            let cost = this.ns.corporation.getUpgradeLevelCost(upgrade);
             while (cost < budget) {
                 budget -= cost;
                 this.ns.corporation.levelUpgrade(upgrade);
@@ -32,6 +33,5 @@ export async function main(ns) {
 
     ns.print("Managing upgrades...");
     let upgradesManager = new UpgradesManager(ns);
-    let budget = ns.corporation.getCorporation().funds * cmd.max;
-    upgradesManager.manageUpgrades(cmd.upgrade, budget);
+    upgradesManager.manageUpgrades(cmd.upgrade, cmd.max);
 }

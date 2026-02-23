@@ -37,21 +37,26 @@ class EmployeesManager extends Division {
 
     /**
      * Upgrade office to next size
-     * @param {string} cityName 
+     * @param {string} cityName
+     * @param {number} max 
      */
-    upgradeOffice(cityName) {
+    upgradeOffice(cityName, max) {
         let corporation = this.ns.corporation.getCorporation();
-        let percent = 0.01;
+        let percent = 0.01 / (corporation.divisions.length * 6);
         if (this.supportDivision) {
-            percent = 0.001;
+            percent = 0.001 / (corporation.divisions.length * 6);
         }
         // Upgrade office to size
         let office = this.ns.corporation.getOffice(this.division.name, cityName);
         let budget = (corporation.funds * percent);
-        // Calculate upgrade cost
-        let upgradeCost = this.ns.corporation.getConstants().officeSizeUpgradeCostBase * ((1.09 ** (office.size + 1 / 3) - 1.09 ** (office.size / 3)) / 0.09);
-        if (upgradeCost < budget) {
-            this.ns.corporation.upgradeOfficeSize(this.division.name, cityName, office.size + 1);
+        let basePrice = this.ns.corporation.getConstants().officeSizeUpgradeCostBase;
+        let maxSize = 3 * (Math.log(budget * 0.09 / basePrice + (1.09 ** (office.size / 3))) / Math.log(1.09))
+        maxSize = Math.floor(maxSize);
+        if (max > 0 && office.size < max) {
+            maxSize = max;
+        }
+        if (maxSize - office.size > 0) {
+            this.ns.corporation.upgradeOfficeSize(this.division.name, cityName, maxSize - office.size);
         }
     }
 
@@ -74,24 +79,18 @@ class EmployeesManager extends Division {
         let perPosition = 0;
         let research = 0;
         let mode = null;
-        if (this.researchManager.isAllUnlocked()) {
+        if (this.researchManager.isAllUnlocked() || office.numEmployees < 8) {
             mode = Config.CORPORATION_MODES.PRODUCTION;
         } else {
             mode = Config.CORPORATION_MODES.RESEARCH;
         }
+
         // If in research mode
         if (mode === Config.CORPORATION_MODES.RESEARCH) {
-            if (office.numEmployees < 8) {
-                // Set everyone for research if office is less than 8
-                research = office.numEmployees;
-                positions["Research & Development"] = office.numEmployees;
-            }
-            else {
-                // Define 50% for research if office is > 8
-                research = Math.trunc(office.numEmployees / 2);
-                perPosition = Math.trunc((office.numEmployees - research) / 4);
-                positions["Research & Development"] = research;
-            }
+            // Define 33% for research if office is > 8
+            research = Math.trunc(office.numEmployees / 3);
+            perPosition = Math.trunc((office.numEmployees - research) / 4);
+            positions["Research & Development"] = research;
         }
         // If in production mode
         else if (mode === Config.CORPORATION_MODES.PRODUCTION) {
@@ -99,7 +98,7 @@ class EmployeesManager extends Division {
                 // Set 1 per position if only 3 employees, removing business
                 perPosition = 1;
                 positionsNames.splice(positionsNames.indexOf("Business"), 1);
-                positionsNames.splice(positionsNames.indexOf("Research & Development"), 1);
+                positionsNames.splice(positionsNames.indexOf("Management"), 1);
             } else if (office.numEmployees === 4) {
                 perPosition = 1;
                 positionsNames.splice(positionsNames.indexOf("Business"), 1);
@@ -108,13 +107,15 @@ class EmployeesManager extends Division {
             }
         }
 
+        let total = 0;
         for (let positionName of positionsNames) {
             if (positions[positionName] == 0) {
                 positions[positionName] = perPosition;
+                total += 1;
             }
         }
         // Get remainder for management
-        let remainder = Math.max(0, (office.numEmployees - research) - (perPosition * positionsNames.length));
+        let remainder = Math.max(0, (office.numEmployees - research) - (perPosition * total));
         positions["Management"] += remainder;
         for (let positionName in positions) {
             this.ns.corporation.setAutoJobAssignment(this.division.name, cityName, positionName, positions[positionName]);
@@ -153,8 +154,7 @@ export async function main(ns) {
             continue;
         }
         employeesManager.manageEmployeesHappiness(cityName);
-        if (cmd.max === 0 || (cmd.max > 0 && ns.corporation.getOffice(cmd.divisionName, cityName).size < cmd.max))
-            employeesManager.upgradeOffice(cityName);
+        employeesManager.upgradeOffice(cityName, cmd.max);
         if (cmd.max === 0 || (cmd.max > 0 && ns.corporation.getOffice(cmd.divisionName, cityName).numEmployees < cmd.max))
             employeesManager.hireEmployees(cityName);
         employeesManager.setEmployeesMode(cityName);

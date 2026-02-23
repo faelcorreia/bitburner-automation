@@ -77,6 +77,5 @@ export const CORPORATION_COST = 150e9;
 // Modes for employees management
 export const CORPORATION_MODES = Object.freeze({
     RESEARCH: "research",
-    PRODUCTION: "production",
-    PROFIT: "profit"
+    PRODUCTION: "production"
 });

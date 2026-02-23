@@ -36,7 +36,8 @@ export class Division {
                 return divisionName;
             }
         }
-        let divisionName = Config.CORPORATION_PREFIX + " " + cmd.divisionType;
+        let divisionName = Config.CORPORATION_PREFIX + " " + divisionType;
+        this.industryData = this.ns.corporation.getIndustryData(divisionType);
         if (this.industryData.startingCost < funds) {
             this.ns.corporation.expandIndustry(divisionType, divisionName);
         }
@@ -51,6 +52,5 @@ export async function main(ns) {
         ["divisionType", null]
     ]);
 
-    let division = new Division(ns, cmd.divisionName, cmd.divisionType);
-
+    new Division(ns, cmd.divisionName, cmd.divisionType);
 }
