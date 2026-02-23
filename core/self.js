@@ -32,9 +32,9 @@ export class Self {
                     // Exec
                     this.network.deployScript(script, server, target, threads, ...args);
                 }
-                this.ns.print("Self-hack on " + target.name + " started");
+                this.ns.print(`Self-hack on ${target.name} started`);
             } else {
-                this.ns.print("Not enough RAM for self-hack on " + target.name);
+                this.ns.print(`Not enough RAM for self-hack ${target.name}`);
             }
             this.network.resetReservedRAM();
         }

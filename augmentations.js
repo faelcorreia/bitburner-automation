@@ -49,7 +49,7 @@ export async function main(ns) {
 
     for (let stat of argStats) {
         if (!ALLOWED_STATS.includes(stat)) {
-            ns.tprint("Invalid stat specified. Allowed stats are: " + ALLOWED_STATS.join(", "));
+            ns.tprint(`Invalid stat specified. Allowed stats are: ${ALLOWED_STATS.join(", ")}`);
             ns.exit();
         }
     }
@@ -109,11 +109,11 @@ export async function main(ns) {
     }
 
     tableData = utils.sortTableByColumn(tableData, tableData[1].length - 1, (a, b) => a - b);
-    ns.tprint("\n" + UI.generateTableView(tableData));
+    ns.tprint(`\n${UI.generateTableView(tableData)}`);
 }
 
 export function autocomplete(data, args) {
     if (args[args.length - 1] == "--stat" || (args[args.length - 2] == "--stat" && !ALLOWED_STATS.includes(args[args.length - 1])))
         return ALLOWED_STATS;
-    return FLAGS.map(x => "--" + x[0]);
+    return FLAGS.map(x => `--${x[0]}`);
 }

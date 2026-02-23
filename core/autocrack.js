@@ -66,13 +66,13 @@ export class Autocrack {
         notRooted = Array.from(notRooted);
 
         if (rooted.length > 0) {
-            this.ns.tprint("Total of " + rooted.length + " servers rooted in this run")
+            this.ns.tprint(`Total of ${rooted.length} servers rooted in this run`)
         }
         if (notRooted.length > 0) {
-            this.ns.tprint("Total of " + notRooted.length + " servers not possible to root")
+            this.ns.tprint(`Total of ${notRooted.length} servers not possible to root`)
         }
         if (backdoorNotInstalled.length > 0) {
-            this.ns.tprint("Total of " + backdoorNotInstalled.length + " servers without backdoor installed")
+            this.ns.tprint(`Total of ${backdoorNotInstalled.length} servers without backdoor installed`)
         }
     }
 }

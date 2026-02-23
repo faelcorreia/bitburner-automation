@@ -447,7 +447,7 @@ export class Network {
     exec(script, server, threads, ...args) {
         let pid = this.ns.exec(script.path, server.name, threads, ...args);
         if (pid == 0) {
-            this.ns.print("Not possible to start " + script.path + " on " + server.name + " with " + threads + " threads and args " + args);
+            this.ns.print(`Not possible to start ${script.path} on ${server.name} with ${threads} threads and args ${args}`);
         }
         return pid;
     }

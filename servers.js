@@ -55,7 +55,7 @@ export async function main(ns) {
                 ns.ui.clearTerminal();
             }
             ns.tprint(UI.generateBanner(ns, "SERVERS"));
-            ns.tprint("\n" + tableView);
+            ns.tprint(`\n${tableView}`);
         }
         if (!cmd.loop) {
             break;
@@ -65,5 +65,5 @@ export async function main(ns) {
 }
 
 export function autocomplete() {
-    return FLAGS.map(x => "--" + x[0]);
+    return FLAGS.map(x => `--${x[0]}`);
 }

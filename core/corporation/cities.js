@@ -12,7 +12,7 @@ export async function main(ns) {
         let cityName = ns.enums.CityName[i];
         if (!division.inCity(cityName)) {
             ns.corporation.expandCity(cmd.divisionName, cityName);
-            ns.print("Expanded to city " + cityName);
+            ns.print(`Expanded to city ${cityName}`);
         }
     }
 }

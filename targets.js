@@ -93,9 +93,7 @@ export async function main(ns) {
                     if (beingHacked[server.name].threads.self > 0) {
                         threads = beingHacked[server.name].threads.self.toString();
                     } else {
-                        threads = (beingHacked[server.name].threads.hack) + "/" +
-                            (beingHacked[server.name].threads.weaken) + "/" +
-                            (beingHacked[server.name].threads.grow)
+                        threads = `${beingHacked[server.name].threads.hack}/${beingHacked[server.name].threads.weaken}/${beingHacked[server.name].threads.grow}`;
                         totalEfficiency += efficiency * beingHacked[server.name].threads.hack;
                     }
                 }
@@ -105,7 +103,7 @@ export async function main(ns) {
                     UI.styleText(server.name, { color: "cyan", bold: true }),
                     server.name in beingHacked ? "YES" : "NO",
                     threads,
-                    "$" + ns.formatNumber(efficiency * 1000) + "/t/s",
+                    `$${ns.formatNumber(efficiency * 1000)}/t/s`,
                     ns.formatNumber(maxMoney, 4),
                     moneyPercent,
                     securityPercent,
@@ -131,16 +129,14 @@ export async function main(ns) {
         if (totalSelfThreads > 0) {
             totalThreads = totalSelfThreads.toString();
         } else {
-            totalThreads = totalHackThreads + "/" +
-                totalWeakenThreads + "/" +
-                totalGrowThreads;
+            totalThreads = `${totalHackThreads}/${totalWeakenThreads}/${totalGrowThreads}`;
         }
 
         tableData.push([
             "",
             "",
             UI.styleText(totalThreads, { bold: true }),
-            UI.styleText("$" + ns.formatNumber(totalEfficiency * 1000) + "/s", { bold: true }),
+            UI.styleText(`$${ns.formatNumber(totalEfficiency * 1000)}/s`, { bold: true }),
             "",
             "",
             "",
@@ -155,7 +151,7 @@ export async function main(ns) {
                 ns.ui.clearTerminal();
             }
             ns.tprint(UI.generateBanner(ns, "TARGETS"));
-            ns.tprint("\n" + tableView);
+            ns.tprint(`\n${tableView}`);
         }
         if (!cmd.loop) {
             break;
@@ -165,5 +161,5 @@ export async function main(ns) {
 }
 
 export function autocomplete() {
-    return FLAGS.map(x => "--" + x[0]);
+    return FLAGS.map(x => `--${x[0]}`);
 }

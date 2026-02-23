@@ -21,9 +21,9 @@ export class PurchasedServers {
         id = (id).toString();
         if (id.length < maxServers.length) {
             let leadingZeros = maxServers.length - id.length;
-            id = "0".repeat(leadingZeros) + id;
+            id = `${"0".repeat(leadingZeros)}${id}`;
         }
-        let serverName = "server-" + id;
+        let serverName = `server-${id}`;
         return serverName;
     }
 
@@ -95,10 +95,10 @@ export class PurchasedServers {
         purchased = Array.from(purchased);
 
         if (upgraded.length > 0) {
-            this.print("Total of " + upgraded.length + " server(s) upgraded in this run");
+            this.print(`Total of ${upgraded.length} server(s) upgraded in this run`);
         }
         if (purchased.length > 0) {
-            this.print("Total of " + purchased.length + " server(s) purchased in this run");
+            this.print(`Total of ${purchased.length} server(s) purchased in this run`);
         }
 
         // Returns value used by script

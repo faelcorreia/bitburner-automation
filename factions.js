@@ -130,7 +130,7 @@ export async function main(ns) {
             ns.ui.clearTerminal();
         }
         ns.tprint(UI.generateBanner(ns, "FACTIONS"));
-        ns.tprint("\n" + UI.generateTableView(tableData));
+        ns.tprint(`\n${UI.generateTableView(tableData)}`);
         if (!cmd.loop) {
             break;
         }

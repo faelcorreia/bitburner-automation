@@ -53,7 +53,7 @@ export class SingularityServers {
         for (let server of serversToBackdoor) {
             let path = server.path;
             this.connect(path);
-            this.ns.tprint("Installing backdoor on " + server.name);
+            this.ns.tprint(`Installing backdoor on ${server.name}`);
             await this.ns.singularity.installBackdoor();
         }
         this.connectToHome();

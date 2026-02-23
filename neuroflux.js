@@ -19,8 +19,9 @@ export async function main(ns) {
 }
 
 export function autocomplete(data, args) {
-    if (args[args.length - 1] === "--faction") {
-        return Object.values(data.enums.FactionName).map(x => "\"" + x + "\"");
+    let factions = Object.values(data.enums.FactionName).map(x => `"${x}"`);
+    if (args[args.length - 1] == "--faction" || (args[args.length - 2] == "--faction" && !factions.includes(args[args.length - 1]))) {
+        return factions;
     }
-    return FLAGS.map(x => "--" + x[0]);
+    return FLAGS.map(x => `--${x[0]}`);
 }

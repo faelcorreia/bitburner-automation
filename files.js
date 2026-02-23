@@ -15,9 +15,9 @@ export async function main(ns) {
         }
         if (filteredFiles.length > 0) {
             ns.tprint("\n");
-            ns.tprint(server.name + "\n");
+            ns.tprint(`${server.name}\n`);
             for (let i = 0; i < filteredFiles.length; i++) {
-                ns.tprint("- " + filteredFiles[i]);
+                ns.tprint(`- ${filteredFiles[i]}`);
             }
         }
     }

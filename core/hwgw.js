@@ -60,8 +60,8 @@ export class HWGW {
                 // Exec
                 this.network.deployScript(script, server, target, threads, ...args);
             }
-            this.ns.print(target.name + " started " + target.params.mode + " mode");
-            this.ns.print("Attack on " + target.name + " started");
+            this.ns.print(`${target.name} started ${target.params.mode} mode`);
+            this.ns.print(`Attack on ${target.name} started`);
             attackStarted = true;
             this.network.resetNetwork();
         }
@@ -79,7 +79,7 @@ export class HWGW {
         do {
             target = this.network.dequeueTarget();
             if (target && !this.attemptAttackTarget(target)) {
-                this.ns.print("Not enough RAM for " + target.name);
+                this.ns.print(`Not enough RAM for ${target.name}`);
                 targets.push(target);
             }
         } while (target !== undefined);
@@ -139,7 +139,7 @@ export class HWGW {
                     delete this.debug[data.attackId];
                 }
                 this.network.resetNetwork();
-                this.ns.print("Attack on " + target.name + " stopped");
+                this.ns.print(`Attack on ${target.name} stopped`);
                 if (!this.attemptAttackTarget(target)) {
                     this.network.enqueueTarget(target);
                 }

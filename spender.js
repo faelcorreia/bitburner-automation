@@ -56,10 +56,10 @@ export async function main(ns) {
             if (programToWait != null) {
                 if (currentMoney > programPriceToWait) {
                     currentMoney -= programPriceToWait;
-                    print("Keeping $" + ns.formatNumber(programPriceToWait) + " for " + programToWait);
+                    print(`Keeping $${ns.formatNumber(programPriceToWait)} for ${programToWait}`);
                 } else {
                     currentMoney = 0;
-                    print("Next program's price to buy is greater than current money (" + programToWait + ": $" + ns.formatNumber(programPriceToWait) + ")");
+                    print(`Next program's price to buy is greater than current money (${programToWait}: $${ns.formatNumber(programPriceToWait)})`);
                 }
             }
         }
@@ -76,9 +76,9 @@ export async function main(ns) {
             }
             let purchasedServersBudget = budget * purchasedServerPercentage;
             let hacknetBudget = budget * hacknetPercentage;
-            print("Using " + ns.formatPercent(budget / ns.getPlayer().money) + " ($" + ns.formatNumber(budget) + ") of current money");
-            print("Budget for servers: $" + ns.formatNumber(purchasedServersBudget))
-            print("Budget for Hacknet: $" + ns.formatNumber(hacknetBudget))
+            print(`Using ${ns.formatPercent(budget / ns.getPlayer().money)} ($${ns.formatNumber(budget)}) of current money`);
+            print(`Budget for servers: $${ns.formatNumber(purchasedServersBudget)}`)
+            print(`Budget for Hacknet: $${ns.formatNumber(hacknetBudget)}`)
             print("---")
             print("Starting purchased servers management...");
             let spentOnPurchasedServers = purchasedServers.managePurchasedServers(purchasedServersBudget);
@@ -86,13 +86,13 @@ export async function main(ns) {
                 print("No upgrade or purchase possible with defined budget")
             }
             if ((purchasedServersBudget - spentOnPurchasedServers) > 0 && manageHacknet) {
-                print("Budget not used by servers ($" + ns.formatNumber(purchasedServersBudget - spentOnPurchasedServers) + ") will be destined for Hacknet")
+                print(`Budget not used by servers ($${ns.formatNumber(purchasedServersBudget - spentOnPurchasedServers)}) will be destined for Hacknet`);
             }
             if (manageHacknet) {
                 print("Starting Hacknet management...");
                 let spentOnHacknet = hacknet.manageHacknet(hacknetBudget + (purchasedServersBudget - spentOnPurchasedServers));
                 if (spentOnHacknet == 0) {
-                    print("No upgrade or purchase possible with defined budget ($" + ns.formatNumber(budget) + ")")
+                    print(`No upgrade or purchase possible with defined budget ($${ns.formatNumber(budget)})`);
                 }
             }
         }
@@ -105,5 +105,5 @@ export async function main(ns) {
 }
 
 export function autocomplete(data, args) {
-    return FLAGS.map(x => "--" + x[0]);
+    return FLAGS.map(x => `--${x[0]}`);
 }

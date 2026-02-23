@@ -33,7 +33,7 @@ class Investor {
                 let shares = position[0];
                 let soldPrice = this.ns.stock.sellStock(symbol, shares);
                 if (soldPrice > 0) {
-                    this.ns.toast(symbol + " sold at exit", this.ns.enums.ToastVariant.SUCCESS, TOAST_DURATION);
+                    this.ns.toast(`${symbol} sold at exit`, this.ns.enums.ToastVariant.SUCCESS, TOAST_DURATION);
                 }
             }
         })
@@ -54,8 +54,7 @@ class Investor {
                 if (longShares > 0 && forecast < (FORECAST_LONG_SELL_THRESHOLD - factor)) {
                     let soldPrice = this.ns.stock.sellStock(symbol, longShares);
                     if (soldPrice > 0) {
-                        this.ns.toast(symbol + " long sold; forecast < long sell threshold (" +
-                            this.ns.formatPercent(forecast) + " < " + this.ns.formatPercent(FORECAST_LONG_SELL_THRESHOLD),
+                        this.ns.toast(`${symbol} long sold; ${this.ns.formatPercent(forecast)} < ${this.ns.formatPercent(FORECAST_LONG_SELL_THRESHOLD)}`,
                             this.ns.enums.ToastVariant.SUCCESS, TOAST_DURATION);
                     }
                 }
@@ -63,8 +62,7 @@ class Investor {
                     if (shortShares > 0 && forecast > (FORECAST_SHORT_SELL_THRESHOLD + factor)) {
                         let soldPrice = this.ns.stock.sellShort(symbol, shortShares);
                         if (soldPrice > 0) {
-                            this.ns.toast(symbol + " short sold; forecast > short sell threshold (" +
-                                this.ns.formatPercent(forecast) + " > " + this.ns.formatPercent(FORECAST_SHORT_SELL_THRESHOLD),
+                            this.ns.toast(`${symbol} short sold; ${this.ns.formatPercent(forecast)} > ${this.ns.formatPercent(FORECAST_SHORT_SELL_THRESHOLD)}`,
                                 this.ns.enums.ToastVariant.SUCCESS, TOAST_DURATION);
                         }
                     }
@@ -89,8 +87,7 @@ class Investor {
                     if (longShares * costPerStock * BROKERAGE_RATE > BROKERAGE_PRICE) {
                         let boughtPrice = this.ns.stock.buyStock(symbol, longShares);
                         if (boughtPrice > 0) {
-                            this.ns.toast(symbol + " long bought; forecast > long buy threshold (" +
-                                this.ns.formatPercent(forecast) + " > " + this.ns.formatPercent(FORECAST_LONG_BUY_THRESHOLD - factor),
+                            this.ns.toast(`${symbol} long bought; ${this.ns.formatPercent(forecast)} > ${this.ns.formatPercent(FORECAST_LONG_BUY_THRESHOLD - factor)}`,
                                 this.ns.enums.ToastVariant.SUCCESS, TOAST_DURATION);
                         }
                         spent += boughtPrice * longShares;
@@ -103,8 +100,7 @@ class Investor {
                         if (shortShares * costPerStock * BROKERAGE_RATE > BROKERAGE_PRICE) {
                             let boughtPrice = this.ns.stock.buyShort(symbol, shortShares);
                             if (boughtPrice > 0) {
-                                this.ns.toast(symbol + " short bought; forecast < short buy threshold (" +
-                                    this.ns.formatPercent(forecast) + " < " + this.ns.formatPercent(FORECAST_SHORT_BUY_THRESHOLD + factor),
+                                this.ns.toast(`${symbol} short bought; ${this.ns.formatPercent(forecast)} < ${this.ns.formatPercent(FORECAST_SHORT_BUY_THRESHOLD + factor)}`,
                                     this.ns.enums.ToastVariant.SUCCESS, TOAST_DURATION);
                             }
                             spent += boughtPrice * shortShares;
@@ -173,7 +169,7 @@ class Investor {
             tableData[tableData.length - 1][i] = UI.styleText(tableData[tableData.length - 1][i], { color: "yellow", bold: true });
         }
         let tableView = UI.generateTableView(tableData);
-        this.ns.tprint("\n" + tableView);
+        this.ns.tprint(`\n${tableView}`);
     }
 
     printStocksTable() {
@@ -194,7 +190,7 @@ class Investor {
         }
         tableData.sort((a, b) => b[b.length - 1] - a[a.length - 1])
         let tableView = UI.generateTableView(tableData);
-        this.ns.tprint("\n" + tableView);
+        this.ns.tprint(`\n${tableView}`);
     }
 }
 
@@ -234,5 +230,5 @@ export async function main(ns) {
 }
 
 export function autocomplete() {
-    return FLAGS.map(x => "--" + x[0]);
+    return FLAGS.map(x => `--${x[0]}`);
 }

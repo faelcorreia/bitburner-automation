@@ -124,10 +124,10 @@ export class Hacknet {
         }
 
         if (Array.from(upgraded).length > 0) {
-            this.print("Total of " + Array.from(upgraded).length + " Hacknet node(s) upgraded in this run");
+            this.print(`Total of ${Array.from(upgraded).length} Hacknet node(s) upgraded in this run`);
         }
         if (Array.from(purchased).length > 0) {
-            this.print("Total of " + Array.from(purchased).length + " Hacknet node(s) purchased in this run");
+            this.print(`Total of ${Array.from(purchased).length} Hacknet node(s) purchased in this run`);
         }
 
         // Returns value used by script

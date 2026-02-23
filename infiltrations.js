@@ -21,5 +21,5 @@ export async function main(ns) {
         ]);
     }
     tableData.sort((a, b) => b[b.length - 1] - a[a.length - 1]);
-    ns.tprint("\n" + UI.generateTableView(tableData));
+    ns.tprint(`\n${UI.generateTableView(tableData)}`);
 }
