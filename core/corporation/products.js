@@ -166,8 +166,8 @@ export class ProductsManager extends Division {
                             previewRating += previewStats[stat] * this.industryData.product.ratingWeights[stat];
                         }
                     }
-                    // If new product will have a rating 100 times the actual product, discontinue
-                    if (previewRating > product.rating * 100) {
+                    // If new product would have 10 times better rating, discontinue the old product
+                    if (previewRating / product.rating > 10) {
                         this.ns.corporation.discontinueProduct(this.division.name, productName);
                     }
                     else {

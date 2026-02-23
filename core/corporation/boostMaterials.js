@@ -124,9 +124,9 @@ export class BoostMaterialsManager extends Division {
             for (let productName of this.division.products) {
                 let product = this.ns.corporation.getProduct(this.division.name, cityName, productName);
                 if (product.developmentProgress === 100) {
-                    let maxSpace = Math.max(product.stored, product.productionAmount);
-                    totalSpaceProduced += maxSpace * product.size;
-                    producedQuantity += maxSpace;
+                    let maxProducts = Math.max(product.stored, product.productionAmount);
+                    totalSpaceProduced += maxProducts * product.size;
+                    producedQuantity += maxProducts;
                 }
             }
         }
@@ -134,9 +134,9 @@ export class BoostMaterialsManager extends Division {
             for (let materialName of this.industryData.producedMaterials) {
                 let material = this.ns.corporation.getMaterial(this.division.name, cityName, materialName);
                 let materialData = this.ns.corporation.getMaterialData(materialName);
-                let maxSpace = Math.max(material.stored, material.productionAmount);
-                totalSpaceProduced += maxSpace * materialData.size;
-                producedQuantity += maxSpace;
+                let maxMaterials = Math.max(material.stored, material.productionAmount);
+                totalSpaceProduced += maxMaterials * materialData.size;
+                producedQuantity += maxMaterials;
             }
         }
         // Storage for required materials
@@ -146,7 +146,7 @@ export class BoostMaterialsManager extends Division {
             totalSpaceRequired += this.industryData.requiredMaterials[materialName] * materialData.size * producedQuantity;
         }
         let warehouse = this.ns.corporation.getWarehouse(this.division.name, cityName);
-        let separatedSpace = Math.max(Math.max(totalSpaceProduced, totalSpaceRequired) * 1.2, warehouse.size * 0.2);
+        let separatedSpace = Math.max(Math.max(totalSpaceProduced, totalSpaceRequired) * 1.1, warehouse.size * 0.1);
         return warehouse.size - separatedSpace;
     }
 
