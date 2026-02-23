@@ -317,7 +317,7 @@ export async function main(ns) {
             await corporationManager.manageDivision(divisionObj.division.name, maxEmployees, maxWarehouse, divisionObj.support);
         }
 
-        await corporationManager.manageUpgrades(upgrades, 0.01);
+        await corporationManager.manageUpgrades(upgrades, 0.02);
 
         await ns.sleep(2000);
     }

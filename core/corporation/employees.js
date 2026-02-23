@@ -42,9 +42,9 @@ class EmployeesManager extends Division {
      */
     upgradeOffice(cityName, max) {
         let corporation = this.ns.corporation.getCorporation();
-        let percent = 0.01 / (corporation.divisions.length * 6);
+        let percent = 0.1 / (corporation.divisions.length * 6);
         if (this.supportDivision) {
-            percent = 0.001 / (corporation.divisions.length * 6);
+            percent = 0.01 / (corporation.divisions.length * 6);
         }
         // Upgrade office to size
         let office = this.ns.corporation.getOffice(this.division.name, cityName);
@@ -80,26 +80,8 @@ class EmployeesManager extends Division {
         let research = 0;
         let remainderPosition = "Management";
 
-        let developing = false;
-        if (this.industryData.makesProducts) {
-            for (let productName of this.division.products) {
-                let product = this.ns.corporation.getProduct(this.division.name, cityName, productName);
-                if (product.developmentProgress < 100) {
-                    developing = true;
-                }
-            }
-        }
-
-        // Developing product mode
-        if (developing) {
-            positionsNames.splice(positionsNames.indexOf("Business"), 1);
-            positionsNames.splice(positionsNames.indexOf("Management"), 1);
-            positionsNames.splice(positionsNames.indexOf("Research & Development"), 1);
-            perPosition = Math.trunc(office.numEmployees / 2);
-            remainderPosition = "Engineer";
-        }
         // Production mode
-        else if (this.researchManager.isAllUnlocked() || office.numEmployees < 8) {
+        if (this.researchManager.isAllUnlocked() || office.numEmployees < 8) {
             if (office.numEmployees === 3) {
                 // Set 1 per position if only 3 employees, removing business
                 perPosition = 1;
