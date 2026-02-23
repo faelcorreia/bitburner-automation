@@ -78,22 +78,28 @@ class EmployeesManager extends Division {
         }
         let perPosition = 0;
         let research = 0;
-        let mode = null;
-        if (this.researchManager.isAllUnlocked() || office.numEmployees < 8) {
-            mode = Config.CORPORATION_MODES.PRODUCTION;
-        } else {
-            mode = Config.CORPORATION_MODES.RESEARCH;
+        let remainderPosition = "Management";
+
+        let developing = false;
+        if (this.industryData.makesProducts) {
+            for (let productName of this.division.products) {
+                let product = this.ns.corporation.getProduct(this.division.name, cityName, productName);
+                if (product.developmentProgress < 100) {
+                    developing = true;
+                }
+            }
         }
 
-        // If in research mode
-        if (mode === Config.CORPORATION_MODES.RESEARCH) {
-            // Define 33% for research if office is > 8
-            research = Math.trunc(office.numEmployees / 3);
-            perPosition = Math.trunc((office.numEmployees - research) / 4);
-            positions["Research & Development"] = research;
+        // Developing product mode
+        if (developing) {
+            positionsNames.splice(positionsNames.indexOf("Business"), 1);
+            positionsNames.splice(positionsNames.indexOf("Management"), 1);
+            positionsNames.splice(positionsNames.indexOf("Research & Development"), 1);
+            perPosition = Math.trunc(office.numEmployees / 2);
+            remainderPosition = "Engineer";
         }
-        // If in production mode
-        else if (mode === Config.CORPORATION_MODES.PRODUCTION) {
+        // Production mode
+        else if (this.researchManager.isAllUnlocked() || office.numEmployees < 8) {
             if (office.numEmployees === 3) {
                 // Set 1 per position if only 3 employees, removing business
                 perPosition = 1;
@@ -106,6 +112,13 @@ class EmployeesManager extends Division {
                 perPosition = Math.trunc(office.numEmployees / 5);
             }
         }
+        // Research mode
+        else {
+            // Define 33% for research if office is > 8
+            research = Math.trunc(office.numEmployees / 3);
+            perPosition = Math.trunc((office.numEmployees - research) / 4);
+            positions["Research & Development"] = research;
+        }
 
         let total = 0;
         for (let positionName of positionsNames) {
@@ -116,7 +129,7 @@ class EmployeesManager extends Division {
         }
         // Get remainder for management
         let remainder = Math.max(0, (office.numEmployees - research) - (perPosition * total));
-        positions["Management"] += remainder;
+        positions[remainderPosition] += remainder;
         for (let positionName in positions) {
             this.ns.corporation.setAutoJobAssignment(this.division.name, cityName, positionName, positions[positionName]);
         }

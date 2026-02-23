@@ -36,7 +36,9 @@ export class Division {
                 return divisionName;
             }
         }
-        let divisionName = Config.CORPORATION_PREFIX + " " + divisionType;
+        let divisionNames = Config.CORPORATION_NAMES[divisionType].divisionNames;
+        let index = Math.round(Math.random() * (divisionNames.length - 1))
+        let divisionName = divisionNames[index];
         this.industryData = this.ns.corporation.getIndustryData(divisionType);
         if (this.industryData.startingCost < funds) {
             this.ns.corporation.expandIndustry(divisionType, divisionName);

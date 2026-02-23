@@ -59,13 +59,23 @@ class CorporationManager {
      * Create a corporation, if it is not created
      */
     #createCorporation() {
-        if (this.ns.corporation.canCreateCorporation()) {
-            let selfFund = false;
-            if (this.ns.getPlayer().money >= Config.CORPORATION_COST) {
-                selfFund = true;
+        let corporation = this.ns.corporation.getCorporation();
+        if (!corporation) {
+            let created = false;
+            let selfFund = this.ns.corporation.canCreateCorporation(true);
+            if (selfFund) {
+                this.ns.corporation.createCorporation(Config.CORPORATION_NAME, true);
+                created = true;
+            } else {
+                let canCreate = this.ns.corporation.canCreateCorporation(false);
+                if (canCreate && this.ns.getPlayer().money >= Config.CORPORATION_COST) {
+                    this.ns.corporation.createCorporation(Config.CORPORATION_NAME, false);
+                    created = true;
+                }
             }
-            this.ns.corporation.createCorporation(Config.CORPORATION_PREFIX + " Inc.", selfFund);
-            this.ns.corporation.purchaseUnlock("Smart Supply");
+            if (created) {
+                this.ns.corporation.purchaseUnlock("Smart Supply");
+            }
         }
     }
 
@@ -171,7 +181,9 @@ class CorporationManager {
     async setExportRoutes() {
         for (let exportRoute of this.exportRoutes) {
             if (this.divisionsMap[exportRoute.source] && this.divisionsMap[exportRoute.target]) {
-                await this.setExportRoute(Config.CORPORATION_PREFIX + " " + exportRoute.source, Config.CORPORATION_PREFIX + " " + exportRoute.target, exportRoute.material);
+                let sourceName = this.divisionsMap[exportRoute.source].division.name;
+                let targetName = this.divisionsMap[exportRoute.target].division.name;
+                await this.setExportRoute(sourceName, targetName, exportRoute.material);
             }
         }
     }

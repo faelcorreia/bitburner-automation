@@ -1,4 +1,5 @@
 import { Division } from "core/corporation/division";
+import * as Config from "config/config";
 
 export class ProductsManager extends Division {
     /**
@@ -10,11 +11,27 @@ export class ProductsManager extends Division {
     }
 
     /**
+     * Get random product name for new product
+     * @returns {string}
+     */
+    #getNewProductName() {
+        let newProductName = null;
+        let productNames = Config.CORPORATION_NAMES[this.division.type].productNames;
+        while (!newProductName) {
+            let index = Math.round(Math.random() * (productNames.length - 1));
+            if (!this.division.products.includes(productNames[index])) {
+                newProductName = productNames[index];
+            }
+        }
+        return newProductName;
+    }
+
+    /**
      * Make and sell products
-     * @param {number} budget 
      * @param {string} cityName 
      */
-    manageProducts(budget, cityName) {
+    manageProducts(cityName) {
+        let budget = this.ns.corporation.getCorporation().funds * 0.01;
         if (this.industryData.makesProducts) {
             let researching = false;
             for (let productName of this.division.products) {
@@ -22,7 +39,7 @@ export class ProductsManager extends Division {
                 if (product.developmentProgress < 100) {
                     researching = true;
                 } else {
-                    if (product.advertisingInvestment * 10 < budget / 2 && product.designInvestment * 10 < budget / 2) {
+                    if (false) {
                         // TODO product recreation
                     } else {
                         this.ns.corporation.sellProduct(this.division.name, cityName, productName, "MAX", "MP", true);
@@ -36,7 +53,7 @@ export class ProductsManager extends Division {
                 }
             }
             if (this.division.products.length < this.division.maxProducts && !researching) {
-                this.ns.corporation.makeProduct(this.division.name, cityName, this.division.type + " " + Math.ceil(Math.random() * 100), budget / 2, budget / 2);
+                this.ns.corporation.makeProduct(this.division.name, cityName, this.#getNewProductName(), budget, budget);
                 this.division = this.ns.corporation.getDivision(this.division.name);
             }
         }
@@ -50,7 +67,6 @@ export async function main(ns) {
     ]);
 
     ns.print("Managing products...");
-    let budget = ns.corporation.getCorporation().funds * 0.2;
     let productsManager = new ProductsManager(ns, cmd.divisionName);
     let division = productsManager.division;
     for (let i in ns.enums.CityName) {
@@ -61,6 +77,6 @@ export async function main(ns) {
         if (!ns.corporation.hasWarehouse(division.name, cityName)) {
             continue;
         }
-        productsManager.manageProducts(budget, cityName);
+        productsManager.manageProducts(cityName);
     }
 }
