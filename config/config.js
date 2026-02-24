@@ -79,6 +79,10 @@ export const CORPORATION_NAMES = {
     "Water Utilities": {
         divisionNames: ["Aquos", "H2O Prime", "HydroGen", "PureFlow", "Aqua Logic"]
     },
+    "Restaurant": {
+        divisionNames: ["The Silver Fork", "Neon Bistro", "Gourmet Hub", "Cyber Eats", "Zen Garden"],
+        productNames: ["Tasting Menu", "Executive Lunch", "Chef's Special", "Midnight Ramen", "Fusion Platter"]
+    },
     "Spring Water": {
         divisionNames: ["Mountain Spring", "ClearSpring", "Mineral Mist", "AquaVita", "Nature Drop"]
     },

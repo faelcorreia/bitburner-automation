@@ -78,12 +78,11 @@ export class ProductsManager extends Division {
         let result = null;
         if (solution.success) {
             result = {
-                engineer: solution.x[0],
-                management: solution.x[1],
-                rnd: solution.x[2],
-                operations: solution.x[3],
-                business: solution.x[4],
-                totalMult: solution.x[5]
+                "Engineer": solution.x[0],
+                "Management": solution.x[1],
+                "Research & Development": solution.x[2],
+                "Operations": solution.x[3],
+                "Business": solution.x[4]
             }
         }
         return result;
@@ -145,6 +144,29 @@ export class ProductsManager extends Division {
         return stats;
     }
 
+    /**
+     * Get product markup limit
+     * @param {number[]} creationJobFactors 
+     * @param {number} advertisingInvestment
+     * @param {number} quality 
+     * @param {number} effectiveRating 
+     */
+    #getProductMarkupLimit(creationJobFactors, advertisingInvestment, quality, effectiveRating) {
+        let advertInvestMult = 1 + (advertisingInvestment ** 0.1) * 0.01;
+        let positions = this.ns.corporation.getConstants().employeePositions;
+        let totalCreationJobFactors = 0;
+        for (let position of positions) {
+            if (position in creationJobFactors) {
+                totalCreationJobFactors += creationJobFactors[position];
+            }
+        }
+        let businessRatio = creationJobFactors["Business"] / totalCreationJobFactors;
+        let managementRatio = creationJobFactors["Management"] / totalCreationJobFactors;
+        let businessManagementRatio = Math.max(businessRatio + managementRatio, 1 / totalCreationJobFactors);
+        let productMarkup = 100 / (advertInvestMult * ((quality + 0.001) ** 0.65) * businessManagementRatio);
+        let productMarkupLimit = Math.max(effectiveRating, 0.001) / productMarkup;
+        return productMarkupLimit;
+    }
 
     /**
      * Make and sell products
@@ -167,8 +189,9 @@ export class ProductsManager extends Division {
                         }
                     }
                     // If new product would have 10 times better rating, discontinue the old product
-                    if (previewRating / product.rating > 10) {
+                    if (previewRating / product.rating > 10 && this.division.products.length === this.division.maxProducts) {
                         this.ns.corporation.discontinueProduct(this.division.name, productName);
+                        this.division = this.ns.corporation.getDivision(this.division.name);
                     }
                     else {
                         this.ns.corporation.sellProduct(this.division.name, cityName, productName, "MAX", "MP", true);

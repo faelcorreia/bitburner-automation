@@ -120,6 +120,7 @@ export class BoostMaterialsManager extends Division {
         // Storage for products or materials produced
         let totalSpaceProduced = 0;
         let producedQuantity = 0;
+        let congestion = false;
         if (this.industryData.makesProducts) {
             for (let productName of this.division.products) {
                 let product = this.ns.corporation.getProduct(this.division.name, cityName, productName);
@@ -127,6 +128,9 @@ export class BoostMaterialsManager extends Division {
                     let maxProducts = Math.max(product.stored, product.productionAmount);
                     totalSpaceProduced += maxProducts * product.size;
                     producedQuantity += maxProducts;
+                    if (maxProducts === 0) {
+                        congestion = true;
+                    }
                 }
             }
         }
@@ -137,16 +141,22 @@ export class BoostMaterialsManager extends Division {
                 let maxMaterials = Math.max(material.stored, material.productionAmount);
                 totalSpaceProduced += maxMaterials * materialData.size;
                 producedQuantity += maxMaterials;
+                if (maxMaterials === 0) {
+                    congestion = true;
+                }
             }
         }
         // Storage for required materials
         let totalSpaceRequired = 0;
         for (let materialName in this.industryData.requiredMaterials) {
             let materialData = this.ns.corporation.getMaterialData(materialName);
-            totalSpaceRequired += this.industryData.requiredMaterials[materialName] * materialData.size * producedQuantity;
+            let materialsNecessary = this.industryData.requiredMaterials[materialName] * materialData.size * producedQuantity;
+            let materialsStored = this.ns.corporation.getMaterial(this.division.name, cityName, materialName).stored;
+            let maxRequired = Math.max(materialsNecessary, materialsStored);
+            totalSpaceRequired += maxRequired;
         }
         let warehouse = this.ns.corporation.getWarehouse(this.division.name, cityName);
-        let separatedSpace = Math.max(Math.max(totalSpaceProduced, totalSpaceRequired) * 1.2, warehouse.size * 0.2);
+        let separatedSpace = Math.max((totalSpaceProduced + totalSpaceRequired) * 1.2, warehouse.size * 0.2);
         return warehouse.size - separatedSpace;
     }
 
@@ -169,9 +179,13 @@ export class BoostMaterialsManager extends Division {
             if (stored < material.amount) {
                 this.ns.corporation.buyMaterial(this.division.name, cityName, material.name, buyAmount);
                 this.ns.corporation.sellMaterial(this.division.name, cityName, material.name, 0, 0);
-            } else if (stored > material.amount * 1.1) {
+            } else if (!(material.name in this.industryData.requiredMaterials) && stored > material.amount * 1.1) {
+                let sell = stored;
+                if (material.amount > 0) {
+                    sell = (stored / material.amount) / 10;
+                }
                 this.ns.corporation.buyMaterial(this.division.name, cityName, material.name, 0);
-                this.ns.corporation.sellMaterial(this.division.name, cityName, material.name, stored * 0.01, "MP");
+                this.ns.corporation.sellMaterial(this.division.name, cityName, material.name, sell, "MP");
             } else {
                 this.ns.corporation.buyMaterial(this.division.name, cityName, material.name, 0);
                 this.ns.corporation.sellMaterial(this.division.name, cityName, material.name, 0, 0);

@@ -55,8 +55,18 @@ class WarehousesManager extends Division {
         let funds = this.ns.corporation.getCorporation().funds;
         let cost = this.ns.corporation.getUpgradeWarehouseCost(this.division.name, cityName);
         let warehouse = this.ns.corporation.getWarehouse(this.division.name, cityName);
-        if ((max > 0 && warehouse.level < max) || (max <= 0 && cost < funds * 0.005)) {
-            this.ns.corporation.upgradeWarehouse(this.division.name, cityName);
+        if (max > 0) {
+            if (warehouse.level < max) {
+                this.ns.corporation.upgradeWarehouse(this.division.name, cityName);
+            }
+        } else {
+            let budget = (funds * 0.1) / (this.ns.corporation.getCorporation().divisions.length * 6);
+            let cost = this.ns.corporation.getUpgradeWarehouseCost(this.division.name, cityName);
+            while (cost < budget) {
+                this.ns.corporation.upgradeWarehouse(this.division.name, cityName);
+                budget -= cost;
+                cost = this.ns.corporation.getUpgradeWarehouseCost(this.division.name, cityName);
+            }
         }
     }
 }
