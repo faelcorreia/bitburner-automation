@@ -10,8 +10,10 @@ export async function main(ns) {
     while (true) {
         let cost = ns.singularity.getAugmentationPrice("NeuroFlux Governor");
         if (cost < ns.getPlayer().money) {
-            ns.singularity.purchaseAugmentation(cmd.faction, "NeuroFlux Governor");
-            await ns.sleep(200);
+            let bought = ns.singularity.purchaseAugmentation(cmd.faction, "NeuroFlux Governor");
+            if (!bought) {
+                ns.exit();
+            }
         } else {
             ns.exit();
         }
