@@ -270,11 +270,16 @@ export class HWGW {
             let maxThreads = this.getMaxThreads(serversFreeRAM, maxRAM);
             let tmpHackThreads = 0;
             let minHackThreads = 1;
-            let maxHackThreads = Math.max(1, Math.floor(Config.HWGW_MAX_HACK_FRACTION / expectedHack));
+            let maxHackThreads = Math.max(1, Math.floor(1 / expectedHack));
             // Try to get the largest quantity possible
             while (minHackThreads <= maxHackThreads) {
                 tmpHackThreads = Math.floor((minHackThreads + maxHackThreads) / 2);
-                let growFactor = 1 / (1 - (tmpHackThreads * expectedHack));
+                // If hacking remove all money
+                let growFactor = maxMoney / 1;
+                // If hacking remove part of the money
+                if ((1 - (tmpHackThreads * expectedHack)) > 0) {
+                    growFactor = 1 / (1 - (tmpHackThreads * expectedHack));
+                }
                 let tmpWeakenHackThreads = Math.ceil(this.ns.hackAnalyzeSecurity(tmpHackThreads) / expectedWeaken);
                 let tmpGrowThreads = Math.ceil(this.ns.growthAnalyze(target.name, growFactor));
                 let tmpWeakenGrowThreads = Math.ceil(this.ns.growthAnalyzeSecurity(tmpGrowThreads, null, cores) / expectedWeaken);

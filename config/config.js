@@ -18,8 +18,6 @@ export const HWGW_PHASES = Object.freeze({
     HACK: "hack",
     GROW: "grow"
 });
-// Maximum hack fraction to use
-export const HWGW_MAX_HACK_FRACTION = 0.90;
 // Phases order
 export const HWGW_PHASES_ORDER = ["hack", "weakenHack", "grow", "weakenGrow"];
 // Useless methods on log
