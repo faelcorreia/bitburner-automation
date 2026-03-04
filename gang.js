@@ -31,6 +31,8 @@ const FLAGS = [
     ["start", false]
 ];
 
+const ASCEND_MULTIPLIER = 1.55;
+
 /** @param {NS} ns  */
 export async function main(ns) {
     let utils = new Utils(ns);
@@ -71,7 +73,11 @@ export async function main(ns) {
         }
         ns.tprint(`\n${UI.generateTableView(tableData)}`);
     }
-    if (cmd.start && ns.gang.inGang()) {
+    if (cmd.start) {
+        if (!ns.gang.inGang()) {
+            ns.tprint("Not in a gang");
+            ns.exit();
+        }
         utils.killOthers();
         ns.tprint("Gang manager started");
         // Balanced task names for default
@@ -94,11 +100,11 @@ export async function main(ns) {
             for (let memberName of memberNames) {
                 let result = ns.gang.getAscensionResult(memberName);
                 if (result &&
-                    result.agi >= 2 &&
-                    result.def >= 2 &&
-                    result.dex >= 2 &&
-                    result.str >= 2) {
-                    // Ascending if doubling
+                    result.agi >= ASCEND_MULTIPLIER &&
+                    result.def >= ASCEND_MULTIPLIER &&
+                    result.dex >= ASCEND_MULTIPLIER &&
+                    result.str >= ASCEND_MULTIPLIER) {
+                    // Ascending if multiplier is met
                     ns.gang.ascendMember(memberName);
                 }
             }
@@ -111,7 +117,6 @@ export async function main(ns) {
                 defaultTaskName = "Human Trafficking";
                 if (ns.gang.getGangInformation().territory < 1) {
                     // Get information about power gain
-                    let maxPowerEnemyName = null;
                     let maxPowerEnemy = 0;
                     for (let enemyName in ns.gang.getOtherGangInformation()) {
                         if (enemyName === ns.gang.getGangInformation().faction)
@@ -119,7 +124,6 @@ export async function main(ns) {
                         let enemy = ns.gang.getOtherGangInformation()[enemyName];
                         if (enemy.power > maxPowerEnemy) {
                             maxPowerEnemy = enemy.power;
-                            maxPowerEnemyName = enemyName;
                         }
                     }
 
@@ -128,7 +132,6 @@ export async function main(ns) {
                     if (oldPower !== 0 && powerGain !== 0) {
                         let enemyPowerGain = maxPowerEnemy - oldMaxPowerEnemy;
                         if (enemyPowerGain > 0 && powerGain / enemyPowerGain < 10) {
-                            ns.tprint(`${powerGain} / ${enemyPowerGain} / ${powerGain / enemyPowerGain}`);
                             gainTerritoryCheck = 0;
                         }
                     }
@@ -162,7 +165,6 @@ export async function main(ns) {
                     member.def < 80 * member.def_asc_mult ** factor ||
                     member.dex < 80 * member.dex_asc_mult ** factor ||
                     member.str < 80 * member.str_asc_mult ** factor) {
-                    ns.tprint(80 * member.dex_asc_mult ** factor);
                     // Training to achieve minimum stats
                     taskName = "Train Combat";
                 }
@@ -193,7 +195,7 @@ export async function main(ns) {
                 for (let equipmentName of ns.gang.getEquipmentNames()) {
                     // Skipping hacking augs
                     if (HACKING_AUGS.includes(equipmentName)) {
-                        //continue;
+                        continue;
                     }
                     let cost = ns.gang.getEquipmentCost(equipmentName);
                     if (cost < ns.getPlayer().money) {
