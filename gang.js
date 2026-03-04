@@ -82,7 +82,7 @@ export async function main(ns) {
         ns.tprint("Gang manager started");
         // Balanced task names for default
         let taskNames = ["Mug People", "Strongarm Civilians", "Armed Robbery"];
-        let defaultTaskIndex = 0;
+        let defaultTaskIndex = 1;
         let oldMaxPowerEnemy = 0;
         let oldPower = 0;
         let gainTerritoryCheck = 100;
@@ -170,10 +170,10 @@ export async function main(ns) {
                 }
                 else if (memberNames.length < 12) {
                     if (
-                        member.agi_asc_mult >= 4 &&
-                        member.def_asc_mult >= 4 &&
-                        member.dex_asc_mult >= 4 &&
-                        member.str_asc_mult >= 4) {
+                        member.agi_asc_mult >= ASCEND_MULTIPLIER * 2 &&
+                        member.def_asc_mult >= ASCEND_MULTIPLIER * 2 &&
+                        member.dex_asc_mult >= ASCEND_MULTIPLIER * 2 &&
+                        member.str_asc_mult >= ASCEND_MULTIPLIER * 2) {
                         // If two ascensions, start terrorism
                         taskName = "Terrorism";
                     }
@@ -206,7 +206,7 @@ export async function main(ns) {
                             }
                         }
                         // Skipping hacking equips
-                        else if (!HACKING_EQUIPS_TYPES.includes(equipmentType)) {
+                        else if (HACKING_EQUIPS_TYPES.includes(equipmentType)) {
                             continue;
                         }
                         else if (!member.upgrades.includes(equipmentName)) {
