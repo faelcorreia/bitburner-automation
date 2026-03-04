@@ -33,6 +33,32 @@ const FLAGS = [
 
 const ASCEND_MULTIPLIER = 1.55;
 
+const DEFAULT_WANTED_PENALTY = 0.9;
+
+/**
+ * Returns wanted penalty based on respect and wanted level
+ * @param {number} respect 
+ * @param {number} wantedLevel 
+ * @returns {number}
+ */
+function calculateWantedPenalty(respect, wantedLevel) {
+    return respect / (respect + wantedLevel);
+}
+
+/**
+ * Preview the wanted penalty change if taskName is chose
+ * @param {NS} ns 
+ * @param {string} taskName 
+ * @returns {number}
+ */
+function previewWantedPenaltyChange(ns, taskName) {
+    let task = ns.gang.getTaskStats(taskName);
+    let futureWantedLevel = ns.gang.getGangInformation().wantedLevel + task.baseWanted;
+    let actualWantedPenalty = ns.gang.getGangInformation().wantedPenalty;
+    let futureWantedPenalty = calculateWantedPenalty(ns.gang.getGangInformation().respect, futureWantedLevel);
+    return actualWantedPenalty - futureWantedPenalty;
+}
+
 /** @param {NS} ns  */
 export async function main(ns) {
     let utils = new Utils(ns);
@@ -86,6 +112,7 @@ export async function main(ns) {
         let oldMaxPowerEnemy = 0;
         let oldPower = 0;
         let gainTerritoryCheck = 100;
+        let wantedPenaltyTarget = DEFAULT_WANTED_PENALTY;
         while (true) {
             let shouldClash = false
             //===========RECRUITING===========
@@ -161,27 +188,37 @@ export async function main(ns) {
                 let taskName = defaultTaskName;
                 let member = ns.gang.getMemberInformation(memberName);
                 let factor = 1;
+
+                if (memberNames.length < 12) {
+                    if (
+                        member.agi_asc_mult >= ASCEND_MULTIPLIER ** 2 &&
+                        member.def_asc_mult >= ASCEND_MULTIPLIER ** 2 &&
+                        member.dex_asc_mult >= ASCEND_MULTIPLIER ** 2 &&
+                        member.str_asc_mult >= ASCEND_MULTIPLIER ** 2) {
+                        // If two ascensions, start terrorism
+                        let change = previewWantedPenaltyChange(ns, "Terrorism");
+                        if (change < 0.001) {
+                            taskName = "Terrorism";
+                        }
+                    }
+                }
+
+                if (ns.gang.getGangInformation().wantedLevel > 1) {
+                    // If reach threshold of wanted penalty, starts decreasing until zero
+                    if (ns.gang.getGangInformation().wantedPenalty < wantedPenaltyTarget) {
+                        taskName = "Vigilante Justice";
+                        wantedPenaltyTarget = 1;
+                    } else {
+                        wantedPenaltyTarget = DEFAULT_WANTED_PENALTY;
+                    }
+                }
+
                 if (member.agi < 80 * member.agi_asc_mult ** factor ||
                     member.def < 80 * member.def_asc_mult ** factor ||
                     member.dex < 80 * member.dex_asc_mult ** factor ||
                     member.str < 80 * member.str_asc_mult ** factor) {
                     // Training to achieve minimum stats
                     taskName = "Train Combat";
-                }
-                else if (memberNames.length < 12) {
-                    if (
-                        member.agi_asc_mult >= ASCEND_MULTIPLIER * 2 &&
-                        member.def_asc_mult >= ASCEND_MULTIPLIER * 2 &&
-                        member.dex_asc_mult >= ASCEND_MULTIPLIER * 2 &&
-                        member.str_asc_mult >= ASCEND_MULTIPLIER * 2) {
-                        // If two ascensions, start terrorism
-                        taskName = "Terrorism";
-                    }
-                }
-
-                if (ns.gang.getGangInformation().wantedPenalty < 0.90 && ns.gang.getGangInformation().wantedLevel > 1) {
-                    // Task to reduce wanted level
-                    taskName = "Vigilante Justice";
                 }
 
                 ns.gang.setMemberTask(memberName, taskName);
