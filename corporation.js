@@ -59,7 +59,12 @@ class CorporationManager {
      * Create a corporation, if it is not created
      */
     #createCorporation() {
-        let corporation = this.ns.corporation.getCorporation();
+        let corporation;
+        try {
+            corporation = this.ns.corporation.getCorporation();
+        } catch (e) {
+            corporation = null;
+        }
         if (!corporation) {
             let created = false;
             let selfFund = this.ns.corporation.canCreateCorporation(true);
