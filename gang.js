@@ -28,10 +28,11 @@ const HACKING_EQUIPS_TYPES = [
 
 const FLAGS = [
     ["tasks", false],
-    ["start", false]
+    ["start", false],
+    ["force", false]
 ];
 
-const ASCEND_MULTIPLIER = 1.55;
+const ASCEND_MULTIPLIER = 1.5;
 
 const DEFAULT_WANTED_PENALTY = 0.9;
 
@@ -72,7 +73,7 @@ export async function main(ns) {
         cmd = null;
     }
 
-    if (!cmd || (!cmd.tasks && !cmd.start)) {
+    if (!cmd || (!cmd.tasks && !cmd.start && !cmd.force)) {
         ns.tprint(`Allowed option: ${FLAGS.map(x => `--${x[0]}`).join(", ")}`);
         ns.exit();
     }
@@ -99,6 +100,20 @@ export async function main(ns) {
         }
         ns.tprint(`\n${UI.generateTableView(tableData)}`);
     }
+
+    if (cmd.force) {
+        while (ns.gang.getGangInformation().wantedLevel > 1) {
+            for (let memberName of ns.gang.getMemberNames()) {
+                ns.gang.setMemberTask(memberName, "Vigilante Justice");
+            }
+            await ns.gang.nextUpdate();
+        }
+        for (let memberName of ns.gang.getMemberNames()) {
+            if (ns.gang.ascendMember(memberName)) {
+                ns.tprint(`Ascended ${memberName}`);
+            }
+        }
+    }
     if (cmd.start) {
         if (!ns.gang.inGang()) {
             ns.tprint("Not in a gang");
@@ -108,7 +123,7 @@ export async function main(ns) {
         ns.tprint("Gang manager started");
         // Balanced task names for default
         let taskNames = ["Mug People", "Strongarm Civilians", "Armed Robbery"];
-        let defaultTaskIndex = 1;
+        let defaultTaskIndex = 0;
         let oldMaxPowerEnemy = 0;
         let oldPower = 0;
         let gainTerritoryCheck = 100;
@@ -203,14 +218,11 @@ export async function main(ns) {
                     }
                 }
 
-                if (ns.gang.getGangInformation().wantedLevel > 1) {
-                    // If reach threshold of wanted penalty, starts decreasing until zero
-                    if (ns.gang.getGangInformation().wantedPenalty < wantedPenaltyTarget) {
-                        taskName = "Vigilante Justice";
-                        wantedPenaltyTarget = 1;
-                    } else {
-                        wantedPenaltyTarget = DEFAULT_WANTED_PENALTY;
-                    }
+                if (ns.gang.getGangInformation().wantedPenalty < wantedPenaltyTarget && ns.gang.getGangInformation().wantedLevel > 1) {
+                    taskName = "Vigilante Justice";
+                    wantedPenaltyTarget = 1;
+                } else {
+                    wantedPenaltyTarget = DEFAULT_WANTED_PENALTY;
                 }
 
                 if (member.agi < 80 * member.agi_asc_mult ** factor ||
