@@ -129,7 +129,7 @@ export async function main(ns) {
         let gainTerritoryCheck = 100;
         let wantedPenaltyTarget = DEFAULT_WANTED_PENALTY;
         while (true) {
-            let shouldClash = false
+            let shouldClash = false;
             //===========RECRUITING===========
             while (ns.gang.canRecruitMember()) {
                 let possibleNames = [...COMBAT_GANG_NAMES.filter((a) => !ns.gang.getMemberNames().includes(a))]
@@ -182,19 +182,22 @@ export async function main(ns) {
                     oldMaxPowerEnemy = maxPowerEnemy;
 
                     if (gainTerritoryCheck === 100) {
-                        shouldClash = true;
                         // If territory is not 100%, go to Territory Warfare                    
                         defaultTaskName = "Territory Warfare";
-                        for (let enemyName in ns.gang.getOtherGangInformation()) {
-                            if (ns.gang.getChanceToWinClash(enemyName) < 0.8) {
-                                if (enemyName === ns.gang.getGangInformation().faction)
-                                    continue;
-                                shouldClash = false;
-                                break;
-                            }
-                        }
                     } else {
                         gainTerritoryCheck += 1;
+                    }
+
+                    //===========CLASH===========
+                    // If chance of win every other gang is >= 80%, clash
+                    shouldClash = true;
+                    for (let enemyName in ns.gang.getOtherGangInformation()) {
+                        if (ns.gang.getChanceToWinClash(enemyName) < 0.8) {
+                            if (enemyName === ns.gang.getGangInformation().faction)
+                                continue;
+                            shouldClash = false;
+                            break;
+                        }
                     }
                 }
             }
@@ -235,7 +238,7 @@ export async function main(ns) {
 
                 ns.gang.setMemberTask(memberName, taskName);
             }
-            // If chance of win every other gang is >= 80%, clash
+
             ns.gang.setTerritoryWarfare(shouldClash);
 
             //===========EQUIPMENTS===========
