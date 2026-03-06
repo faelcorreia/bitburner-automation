@@ -181,7 +181,16 @@ export async function main(ns) {
                     oldPower = ns.gang.getGangInformation().power;
                     oldMaxPowerEnemy = maxPowerEnemy;
 
-                    if (gainTerritoryCheck === 100) {
+                    let minWinClash = 1;
+                    for (let enemyName in ns.gang.getOtherGangInformation()) {
+                        if (enemyName === ns.gang.getGangInformation().faction)
+                            continue;
+                        if (ns.gang.getChanceToWinClash(enemyName) < minWinClash) {
+                            minWinClash = ns.gang.getChanceToWinClash(enemyName);
+                        }
+                    }
+
+                    if (gainTerritoryCheck === 100 && minWinClash < 0.99) {
                         // If territory is not 100%, go to Territory Warfare                    
                         defaultTaskName = "Territory Warfare";
                     } else {
@@ -190,14 +199,8 @@ export async function main(ns) {
 
                     //===========CLASH===========
                     // If chance of win every other gang is >= 80%, clash
-                    shouldClash = true;
-                    for (let enemyName in ns.gang.getOtherGangInformation()) {
-                        if (ns.gang.getChanceToWinClash(enemyName) < 0.8) {
-                            if (enemyName === ns.gang.getGangInformation().faction)
-                                continue;
-                            shouldClash = false;
-                            break;
-                        }
+                    if (minWinClash >= 0.8) {
+                        shouldClash = true;
                     }
                 }
             }
