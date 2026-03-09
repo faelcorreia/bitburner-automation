@@ -141,13 +141,12 @@ export async function main(ns) {
             let memberNames = ns.gang.getMemberNames();
             for (let memberName of memberNames) {
                 let result = ns.gang.getAscensionResult(memberName);
-                if (result &&
-                    result.agi >= ASCEND_MULTIPLIER &&
-                    result.def >= ASCEND_MULTIPLIER &&
-                    result.dex >= ASCEND_MULTIPLIER &&
-                    result.str >= ASCEND_MULTIPLIER) {
-                    // Ascending if multiplier is met
-                    ns.gang.ascendMember(memberName);
+                if (result) {
+                    let ascensionAvg = (result.hack + result.str + result.def + result.dex + result.agi + result.cha) / 6;
+                    if (ascensionAvg >= ASCEND_MULTIPLIER) {
+                        // Ascending if multiplier is met
+                        ns.gang.ascendMember(memberName);
+                    }
                 }
             }
 
@@ -249,7 +248,7 @@ export async function main(ns) {
                 let member = ns.gang.getMemberInformation(memberName);
                 for (let equipmentName of ns.gang.getEquipmentNames()) {
                     // Skipping hacking augs
-                    if (HACKING_AUGS.includes(equipmentName)) {
+                    if (HACKING_AUGS.includes(equipmentName) && ns.gang.getGangInformation().territory < 1) {
                         continue;
                     }
                     let cost = ns.gang.getEquipmentCost(equipmentName);
@@ -261,7 +260,7 @@ export async function main(ns) {
                             }
                         }
                         // Skipping hacking equips
-                        else if (HACKING_EQUIPS_TYPES.includes(equipmentType)) {
+                        else if (HACKING_EQUIPS_TYPES.includes(equipmentType) && ns.gang.getGangInformation().territory < 1) {
                             continue;
                         }
                         else if (!member.upgrades.includes(equipmentName)) {
