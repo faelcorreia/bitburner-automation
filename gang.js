@@ -79,7 +79,7 @@ export async function main(ns) {
     }
 
     if (cmd.tasks) {
-        let header = ["NAME", "DIFFICULTY", "RESPECT", "MONEY", "WANTED", "AGI", "DEF", "DEX", "STR", "CHR"];
+        let header = ["NAME", "DIFFICULTY", "RESPECT", "MONEY", "WANTED", "HACK", "AGI", "DEF", "DEX", "STR", "CHR"];
         let tableData = [header];
         for (let taskName of ns.gang.getTaskNames()) {
             if (taskName === "Unassigned")
@@ -91,6 +91,7 @@ export async function main(ns) {
                 task.baseRespect,
                 task.baseMoney,
                 task.baseWanted,
+                task.hackWeight,
                 task.agiWeight,
                 task.defWeight,
                 task.dexWeight,
@@ -142,7 +143,7 @@ export async function main(ns) {
             for (let memberName of memberNames) {
                 let result = ns.gang.getAscensionResult(memberName);
                 if (result) {
-                    let ascensionAvg = (result.hack + result.str + result.def + result.dex + result.agi + result.cha) / 6;
+                    let ascensionAvg = (result.str + result.def + result.dex + result.agi) / 4;
                     if (ascensionAvg >= ASCEND_MULTIPLIER) {
                         // Ascending if multiplier is met
                         ns.gang.ascendMember(memberName);
@@ -172,7 +173,8 @@ export async function main(ns) {
                     let powerGain = ns.gang.getGangInformation().power - oldPower;
                     if (oldPower !== 0 && powerGain !== 0) {
                         let enemyPowerGain = maxPowerEnemy - oldMaxPowerEnemy;
-                        if (enemyPowerGain > 0 && powerGain / enemyPowerGain < 10) {
+                        if (enemyPowerGain > 0 && powerGain / enemyPowerGain <= 1) {
+                            ns.tprint(powerGain / enemyPowerGain);
                             gainTerritoryCheck = 0;
                         }
                     }
@@ -207,19 +209,10 @@ export async function main(ns) {
             for (let memberName of memberNames) {
                 let taskName = defaultTaskName;
                 let member = ns.gang.getMemberInformation(memberName);
-                let factor = 1;
-
                 if (memberNames.length < 12) {
-                    if (
-                        member.agi_asc_mult >= ASCEND_MULTIPLIER ** 2 &&
-                        member.def_asc_mult >= ASCEND_MULTIPLIER ** 2 &&
-                        member.dex_asc_mult >= ASCEND_MULTIPLIER ** 2 &&
-                        member.str_asc_mult >= ASCEND_MULTIPLIER ** 2) {
-                        // If two ascensions, start terrorism
-                        let change = previewWantedPenaltyChange(ns, "Terrorism");
-                        if (change < 0.001) {
-                            taskName = "Terrorism";
-                        }
+                    let change = previewWantedPenaltyChange(ns, "Terrorism");
+                    if (change < 0.001) {
+                        taskName = "Terrorism";
                     }
                 }
 
@@ -230,10 +223,10 @@ export async function main(ns) {
                     wantedPenaltyTarget = DEFAULT_WANTED_PENALTY;
                 }
 
-                if (member.agi < 80 * member.agi_asc_mult ** factor ||
-                    member.def < 80 * member.def_asc_mult ** factor ||
-                    member.dex < 80 * member.dex_asc_mult ** factor ||
-                    member.str < 80 * member.str_asc_mult ** factor) {
+                if (member.agi < 80 * member.agi_asc_mult ||
+                    member.def < 80 * member.def_asc_mult ||
+                    member.dex < 80 * member.dex_asc_mult ||
+                    member.str < 80 * member.str_asc_mult) {
                     // Training to achieve minimum stats
                     taskName = "Train Combat";
                 }
