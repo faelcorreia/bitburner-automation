@@ -174,7 +174,6 @@ export async function main(ns) {
                     if (oldPower !== 0 && powerGain !== 0) {
                         let enemyPowerGain = maxPowerEnemy - oldMaxPowerEnemy;
                         if (enemyPowerGain > 0 && powerGain / enemyPowerGain <= 1) {
-                            ns.tprint(powerGain / enemyPowerGain);
                             gainTerritoryCheck = 0;
                         }
                     }
