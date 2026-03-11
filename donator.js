@@ -32,6 +32,7 @@ export async function main(ns) {
     while (true) {
         let playerFactions = ns.getPlayer().factions;
         let playerAugs = ns.singularity.getOwnedAugmentations();
+        let toInstallAugs = ns.singularity.getOwnedAugmentations(true);
         // Checks if have aug to remove out-of-focus penalty
         let focus = !playerAugs.includes("Neuroreceptor Management Implant");
         for (let factionName of factionsSorted) {
@@ -40,7 +41,7 @@ export async function main(ns) {
                 let hasAugToUnlock = false;
                 let augs = ns.singularity.getAugmentationsFromFaction(factionName);
                 for (let aug of augs) {
-                    if (!playerAugs.includes(aug)) {
+                    if (!playerAugs.includes(aug) && !toInstallAugs.includes(aug)) {
                         hasAugToUnlock = true;
                         break;
                     }
@@ -66,6 +67,7 @@ export async function main(ns) {
                         if (!currentWork || currentWork.factionName !== factionName) {
                             let works = ns.singularity.getFactionWorkTypes(factionName).sort((a, b) => worksSorted.indexOf(a) - worksSorted.indexOf(b));
                             ns.singularity.workForFaction(factionName, works[0], focus);
+                            ns.toast(`Working for ${factionName}`);
                         }
                         break;
                     }
