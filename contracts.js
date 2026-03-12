@@ -45,6 +45,70 @@ class ContractSolver {
             },
 
             /**
+             * @param {number[][]} matrix
+             * @returns {string} 
+             */
+            "Shortest Path in a Grid": function (matrix) {
+                let shortestPath = [];
+                let shortestPathSize = Number.POSITIVE_INFINITY;
+                let rows = matrix.length;
+                let columns = matrix[0].length;
+
+                /**
+                 * @param {number} posX
+                 * @param {number} posY
+                 * @param {string[]} path 
+                 * @param {number[]} visited 
+                 */
+                function findShortest(posX, posY, path, visited) {
+                    /**
+                     * @param {number} nextPosX 
+                     * @param {number} nextPosY 
+                     * @param {string} dir 
+                     */
+                    function nextNode(nextPosX, nextPosY, dir) {
+                        // Check if obstacle
+                        if (matrix[nextPosX][nextPosY] !== 1) {
+                            let i = ((nextPosX) * columns) + (nextPosY);
+                            // Check if not already visited
+                            if (!visited.includes(i)) {
+                                let _path = findShortest(nextPosX, nextPosY, path.concat([dir]), visited.concat([i]));
+                                if (_path && _path.length < shortestPathSize) {
+                                    shortestPathSize = _path.length;
+                                    shortestPath = _path;
+                                }
+                            }
+                        }
+                    }
+
+                    // End
+                    if (posX === rows - 1 && posY === columns - 1) {
+                        return path;
+                    } else {
+                        if (path.length + 1 < shortestPathSize) {
+                            // Down
+                            if (posX + 1 < rows)
+                                nextNode(posX + 1, posY, "D");
+
+                            // Right
+                            if (posY + 1 < columns)
+                                nextNode(posX, posY + 1, "R");
+
+                            // Left
+                            if (posY - 1 >= 0)
+                                nextNode(posX, posY - 1, "L");
+
+                            // Up
+                            if (posX - 1 >= 0)
+                                nextNode(posX - 1, posY, "U");
+                        }
+                    }
+                }
+                findShortest(0, 0, [], [0]);
+                return shortestPath.join("");
+            },
+
+            /**
              * @param {number[][]} array 
              * @returns {number}
              */
@@ -145,24 +209,18 @@ class ContractSolver {
                 let dummyFilename = this.ns.codingcontract.createDummyContract(type);
                 let dummyContract = this.ns.codingcontract.getContract(dummyFilename);
                 let dummySolution = this.solutions[type](dummyContract.data);
-                if (dummySolution) {
-                    try {
-                        let dummyReward = this.ns.codingcontract.attempt(dummySolution, dummyFilename);
-                        this.ns.rm(dummyFilename);
-                        if (dummyReward) {
-                            dummySuccess += 1;
-                        } else {
-                            this.ns.tprint("Incorrect solution for dummy contract");
-                            break;
-                        }
-                    }
-                    catch (e) {
-                        this.ns.tprint("Incorrect format for solution");
-                        this.ns.rm(dummyFilename);
+                try {
+                    let dummyReward = this.ns.codingcontract.attempt(dummySolution, dummyFilename);
+                    this.ns.rm(dummyFilename);
+                    if (dummyReward) {
+                        dummySuccess += 1;
+                    } else {
+                        this.ns.tprint(`${type}: Incorrect solution for dummy contract ${i + 1}/${dummyTries}`);
                         break;
                     }
-                } else {
-                    this.ns.tprint("Invalid solution for dummy contract");
+                }
+                catch (e) {
+                    this.ns.tprint(`${type}: Incorrect solution format for dummy contract ${i + 1}/${dummyTries}`);
                     this.ns.rm(dummyFilename);
                     break;
                 }
@@ -171,7 +229,7 @@ class ContractSolver {
                 let solution = this.solutions[type](data);
                 let reward = this.ns.codingcontract.attempt(solution, file, server);
                 if (reward) {
-                    this.ns.tprint(`${file} solved!`);
+                    this.ns.tprint(`${type} solved!`);
                     this.ns.tprint(reward);
                 }
             }
@@ -205,7 +263,7 @@ export async function main(ns) {
         for (let j = 0; j < files.length; j++) {
             let file = files[j];
             if (file.endsWith(".cct")) {
-                if (server === "home") {
+                if (server.name === "home") {
                     ns.rm(file, "home");
                     continue;
                 }
