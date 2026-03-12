@@ -116,7 +116,6 @@ class ContractSolver {
                                 pos[i] = tmp;
                                 // Save number
                                 spiral.push(matrix[pos[0]][pos[1]]);
-                                console.log(spiral);
                             }
                         }
                     }
