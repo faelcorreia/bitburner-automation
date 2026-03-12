@@ -2,6 +2,12 @@ import { Network } from "core/network";
 import { UI } from "lib/ui";
 import { Utils } from "lib/utils";
 
+const FLAGS = [
+    ["view", false],
+    ["solve", false],
+    ["type", null]
+]
+
 class ContractSolver {
     /** @param {NS} ns  */
     constructor(ns) {
@@ -260,11 +266,6 @@ class ContractSolver {
     }
 }
 
-const FLAGS = [
-    ["view", false],
-    ["solve", false]
-]
-
 /** @param {NS} ns */
 export async function main(ns) {
     let utils = new Utils(ns);
@@ -303,12 +304,14 @@ export async function main(ns) {
         contracts.sort((a, b) => a.meta.type.localeCompare(b.meta.type))
         let contractsView = "\n";
         for (let contract of contracts) {
-            contractsView += UI.styleText(`${"=".repeat(50)}\n`, { color: "cyan", bold: true });
-            contractsView += UI.styleText(`Server: ${contract.server}\n`, { bold: true });
-            contractsView += UI.styleText(`File name: ${contract.file}\n`, { bold: true });
-            contractsView += UI.styleText(`Type: ${contract.meta.type}\n`, { bold: true });
-            contractsView += UI.styleText(`${"=".repeat(50)}\n\n`, { color: "cyan", bold: true });
-            contractsView += UI.styleText(`${contract.meta.description}\n\n`, { color: "red", bold: true });
+            if (!cmd.type || (cmd.type && contract.meta.type === cmd.type)) {
+                contractsView += UI.styleText(`${"=".repeat(50)}\n`, { color: "cyan", bold: true });
+                contractsView += UI.styleText(`Server: ${contract.server}\n`, { bold: true });
+                contractsView += UI.styleText(`File name: ${contract.file}\n`, { bold: true });
+                contractsView += UI.styleText(`Type: ${contract.meta.type}\n`, { bold: true });
+                contractsView += UI.styleText(`${"=".repeat(50)}\n\n`, { color: "cyan", bold: true });
+                contractsView += UI.styleText(`${contract.meta.description}\n\n`, { color: "red", bold: true });
+            }
         }
         ns.tprint(contractsView);
     }
@@ -320,6 +323,10 @@ export async function main(ns) {
     }
 }
 
-export function autocomplete() {
+export function autocomplete(data, args) {
+    let contracts = Object.values(data.enums.CodingContractName).map(x => `"${x}"`);
+    if (args[args.length - 1] == "--type" || (args[args.length - 2] == "--type" && !contracts.includes(args[args.length - 1]))) {
+        return contracts;
+    }
     return FLAGS.map(x => `--${x[0]}`);
 }
