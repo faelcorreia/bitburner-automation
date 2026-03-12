@@ -49,14 +49,24 @@ function calculateWantedPenalty(respect, wantedLevel) {
 /**
  * Preview the wanted penalty change if taskName is chose
  * @param {NS} ns 
+ * @param {*} member 
  * @param {string} taskName 
  * @returns {number}
  */
-function previewWantedPenaltyChange(ns, taskName) {
+function previewWantedPenaltyChange(ns, member, taskName) {
     let task = ns.gang.getTaskStats(taskName);
-    let futureWantedLevel = ns.gang.getGangInformation().wantedLevel + task.baseWanted;
-    let actualWantedPenalty = ns.gang.getGangInformation().wantedPenalty;
-    let futureWantedPenalty = calculateWantedPenalty(ns.gang.getGangInformation().respect, futureWantedLevel);
+    let gang = ns.gang.getGangInformation();
+    let wantedLevelGain, futureWantedLevel, futureWantedPenalty;
+    let actualWantedPenalty = gang.wantedPenalty;
+    if (ns.fileExists("Formulas.exe")) {
+        wantedLevelGain = ns.formulas.gang.wantedLevelGain(gang, member, task);
+        futureWantedLevel = gang.wantedLevel + wantedLevelGain;
+        futureWantedPenalty = calculateWantedPenalty(gang.respect, futureWantedLevel);
+    } else {
+        wantedLevelGain = task.baseWanted;
+        futureWantedLevel = gang.wantedLevel + wantedLevelGain;
+        futureWantedPenalty = calculateWantedPenalty(gang.respect, futureWantedLevel);
+    }
     return actualWantedPenalty - futureWantedPenalty;
 }
 
@@ -124,7 +134,7 @@ export async function main(ns) {
         ns.tprint("Gang manager started");
         // Balanced task names for default
         let taskNames = ["Mug People", "Strongarm Civilians", "Armed Robbery"];
-        let defaultTaskIndex = 0;
+        let defaultTaskIndex = 1;
         let oldMaxPowerEnemy = 0;
         let oldPower = 0;
         let gainTerritoryCheck = 100;
@@ -209,7 +219,7 @@ export async function main(ns) {
                 let taskName = defaultTaskName;
                 let member = ns.gang.getMemberInformation(memberName);
                 if (memberNames.length < 12) {
-                    let change = previewWantedPenaltyChange(ns, "Terrorism");
+                    let change = previewWantedPenaltyChange(ns, member, "Terrorism");
                     if (change < 0.001) {
                         taskName = "Terrorism";
                     }
