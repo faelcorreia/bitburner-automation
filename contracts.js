@@ -14,6 +14,23 @@ class ContractSolver {
         this.ns = ns;
         this.solutions = {
             /**
+             * @param {number[]} values
+             * @returns {number} 
+             */
+            "Algorithmic Stock Trader I": function (values) {
+                let maxProfit = Number.NEGATIVE_INFINITY;
+                for (let i = 0; i < values.length; i++) {
+                    for (let j = i + 1; j < values.length; j++) {
+                        let profit = values[j] - values[i];
+                        if (profit > maxProfit) {
+                            maxProfit = profit;
+                        }
+                    }
+                }
+                return maxProfit;
+            },
+
+            /**
              * @param {number[][]} matrix
              * @returns {number} 
              */
