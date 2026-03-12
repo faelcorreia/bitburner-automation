@@ -31,6 +31,51 @@ class ContractSolver {
             },
 
             /**
+             * TODO, still buggy
+             * @param {number[]} array
+             * @returns {number} 
+             */
+            "Array Jumping Game": function (array) {
+                let canReachLast = false;
+                function jump(i) {
+                    let n = array[i];
+                    if (i + n >= array.length - 1) {
+                        return true;
+                    }
+                    if (n === 0) {
+                        return false;
+                    }
+                    for (let j = i + 1; j <= i + n && j < array.length; j++) {
+                        if (jump(j)) {
+                            canReachLast = true;
+                            break;
+                        }
+                    }
+                }
+                jump(0);
+                //return canReachLast ? 1 : 0;
+            },
+
+            /**
+             * @param {string} input 
+             */
+            "Compression I: RLE Compression": function (input) {
+                let currentChar = input[0], run = 0;
+                let compressed = "";
+                for (let i = 0; i <= input.length; i++) {
+                    let ch = input[i];
+                    if (currentChar !== ch || run == 9) {
+                        compressed += `${run}${currentChar}`;
+                        currentChar = ch;
+                        run = 1;
+                    } else {
+                        run += 1;
+                    }
+                }
+                return compressed;
+            },
+
+            /**
              * @param {number[][]} matrix
              * @returns {number} 
              */
@@ -247,7 +292,7 @@ class ContractSolver {
      * @param {*} data 
      */
     solve(type, file, server, data) {
-        let dummyTries = 10;
+        let dummyTries = 50;
         let dummySuccess = 0;
         if (type in this.solutions) {
             // Test solver 10 times before solve contract
