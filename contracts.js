@@ -9,39 +9,25 @@ class ContractSolver {
         this.solutions = {
             /**
              * @param {number[][]} matrix
-             * @returns {number}
+             * @returns {number} 
              */
-            "Unique Paths in a Grid II": function (matrix) {
-                /**
-                 * @param {number} posX
-                 * @param {number} posY  
-                 * @param {number[][]} matrix 
-                 */
-                function findEnd(posX, posY, matrix) {
-                    let totalPaths = 0;
-                    let rows = matrix.length;
-                    let columns = matrix[0].length;
-                    // End
-                    if (posX === rows - 1 && posY === columns - 1) {
-                        return 1;
+            "Minimum Path Sum in a Triangle": function (matrix) {
+                let rows = matrix.length;
+                function findSum(posX, posY, path) {
+                    let _path = [...path].concat(matrix[posX][posY]);
+                    if (posX === rows - 1) {
+                        return _path.reduce((acc, x) => acc + x, 0);
                     } else {
-                        // Down
-                        if (posX + 1 < rows) {
-                            if (matrix[posX + 1][posY] !== 1) {
-                                totalPaths += findEnd(posX + 1, posY, matrix);
-                            }
+                        let sumLeft = findSum(posX + 1, posY, _path);
+                        let sumRight = findSum(posX + 1, posY + 1, _path);
+                        if (sumLeft < sumRight) {
+                            return sumLeft;
                         }
-                        // Right
-                        if (posY + 1 < columns) {
-                            if (matrix[posX][posY + 1] !== 1) {
-                                totalPaths += findEnd(posX, posY + 1, matrix);
-                            }
-                        }
+                        return sumRight;
                     }
-                    return totalPaths;
                 }
-                let totalPaths = findEnd(0, 0, matrix);
-                return totalPaths;
+                let sum = findSum(0, 0, []);
+                return sum;
             },
 
             /**
@@ -109,57 +95,9 @@ class ContractSolver {
             },
 
             /**
-             * @param {number[][]} array 
-             * @returns {number}
-             */
-            "Subarray with Maximum Sum": function (array) {
-                let maxSum = 0;
-                let maxStart = 0;
-                let maxFinish = 0;
-                for (let i = 0; i < array.length; i++) {
-                    let sum = array[i];
-                    let start = i;
-                    for (let j = i; j < array.length; j++) {
-                        let finish = j;
-                        if (i !== j)
-                            sum += array[j];
-                        if (sum > maxSum) {
-                            maxSum = sum;
-                            maxStart = start;
-                            maxFinish = finish;
-                        }
-                    }
-                }
-                return maxSum;
-            },
-
-            /**
-             * @param {number[][]} matrix
-             * @returns {number} 
-             */
-            "Minimum Path Sum in a Triangle": function (matrix) {
-                let rows = matrix.length;
-                function findSum(posX, posY, path) {
-                    let _path = [...path].concat(matrix[posX][posY]);
-                    if (posX === rows - 1) {
-                        return _path.reduce((acc, x) => acc + x, 0);
-                    } else {
-                        let sumLeft = findSum(posX + 1, posY, _path);
-                        let sumRight = findSum(posX + 1, posY + 1, _path);
-                        if (sumLeft < sumRight) {
-                            return sumLeft;
-                        }
-                        return sumRight;
-                    }
-                }
-                let sum = findSum(0, 0, []);
-                return sum;
-            },
-
-            /**
-             * @param {number[][]} matrix
-             * @return {number[]}
-             */
+            * @param {number[][]} matrix
+            * @return {number[]}
+            */
             "Spiralize Matrix": function (matrix) {
                 let rows = matrix.length;
                 let columns = matrix[0].length;
@@ -212,6 +150,68 @@ class ContractSolver {
                     }
                 }
                 return spiral;
+            },
+
+            /**
+             * @param {number[][]} array 
+             * @returns {number}
+             */
+            "Subarray with Maximum Sum": function (array) {
+                let maxSum = 0;
+                let maxStart = 0;
+                let maxFinish = 0;
+                for (let i = 0; i < array.length; i++) {
+                    let sum = array[i];
+                    let start = i;
+                    for (let j = i; j < array.length; j++) {
+                        let finish = j;
+                        if (i !== j)
+                            sum += array[j];
+                        if (sum > maxSum) {
+                            maxSum = sum;
+                            maxStart = start;
+                            maxFinish = finish;
+                        }
+                    }
+                }
+                return maxSum;
+            },
+
+            /**
+             * @param {number[][]} matrix
+             * @returns {number}
+             */
+            "Unique Paths in a Grid II": function (matrix) {
+                /**
+                 * @param {number} posX
+                 * @param {number} posY  
+                 * @param {number[][]} matrix 
+                 */
+                function findEnd(posX, posY, matrix) {
+                    let totalPaths = 0;
+                    let rows = matrix.length;
+                    let columns = matrix[0].length;
+                    // End
+                    if (posX === rows - 1 && posY === columns - 1) {
+                        return 1;
+                    } else {
+                        // Down
+                        if (posX + 1 < rows) {
+                            if (matrix[posX + 1][posY] !== 1) {
+                                totalPaths += findEnd(posX + 1, posY, matrix);
+                            }
+                        }
+                        // Right
+                        if (posY + 1 < columns) {
+                            if (matrix[posX][posY + 1] !== 1) {
+                                totalPaths += findEnd(posX, posY + 1, matrix);
+                            }
+                        }
+                    }
+                    return totalPaths;
+                }
+                let totalPaths = findEnd(0, 0, matrix);
+                return totalPaths;
             }
         }
     }
@@ -301,7 +301,7 @@ export async function main(ns) {
     }
     if (cmd.view) {
         contracts.sort((a, b) => a.meta.type.localeCompare(b.meta.type))
-        let contractsView = "";
+        let contractsView = "\n";
         for (let contract of contracts) {
             contractsView += UI.styleText(`${"=".repeat(50)}\n`, { color: "cyan", bold: true });
             contractsView += UI.styleText(`Server: ${contract.server}\n`, { bold: true });
