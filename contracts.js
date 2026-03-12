@@ -1,0 +1,245 @@
+import { Network } from "core/network";
+import { UI } from "lib/ui";
+import { Utils } from "lib/utils";
+
+class ContractSolver {
+    /** @param {NS} ns  */
+    constructor(ns) {
+        this.ns = ns;
+        this.solutions = {
+            /**
+             * @param {number[][]} matrix
+             * @returns {number}
+             */
+            "Unique Paths in a Grid II": function (matrix) {
+                /**
+                 * @param {number} posX
+                 * @param {number} posY  
+                 * @param {number[][]} matrix 
+                 */
+                function findEnd(posX, posY, matrix) {
+                    let totalPaths = 0;
+                    let rows = matrix.length;
+                    let columns = matrix[0].length;
+                    // End
+                    if (posX === rows - 1 && posY === columns - 1) {
+                        return 1;
+                    } else {
+                        // Down
+                        if (posX + 1 < rows) {
+                            if (matrix[posX + 1][posY] !== 1) {
+                                totalPaths += findEnd(posX + 1, posY, matrix);
+                            }
+                        }
+                        // Right
+                        if (posY + 1 < columns) {
+                            if (matrix[posX][posY + 1] !== 1) {
+                                totalPaths += findEnd(posX, posY + 1, matrix);
+                            }
+                        }
+                    }
+                    return totalPaths;
+                }
+                let totalPaths = findEnd(0, 0, matrix);
+                return totalPaths;
+            },
+
+            /**
+             * @param {number[][]} array 
+             * @returns {number}
+             */
+            "Subarray with Maximum Sum": function (array) {
+                let maxSum = 0;
+                let maxStart = 0;
+                let maxFinish = 0;
+                for (let i = 0; i < array.length; i++) {
+                    let sum = array[i];
+                    let start = i;
+                    for (let j = i; j < array.length; j++) {
+                        let finish = j;
+                        if (i !== j)
+                            sum += array[j];
+                        if (sum > maxSum) {
+                            maxSum = sum;
+                            maxStart = start;
+                            maxFinish = finish;
+                        }
+                    }
+                }
+                return maxSum;
+            },
+
+            /**
+             * @param {number[][]} matrix
+             * @return {number[]}
+             */
+            "Spiralize Matrix": function (matrix) {
+                let rows = matrix.length;
+                let columns = matrix[0].length;
+                let directions = {
+                    right: {
+                        bound: columns,
+                        mov: [0, 1]
+                    },
+                    down: {
+                        bound: rows,
+                        mov: [1, 0]
+                    },
+                    left: {
+                        bound: -1,
+                        mov: [0, -1]
+                    },
+                    up: {
+                        bound: 0,
+                        mov: [-1, 0]
+                    }
+                };
+                let dirIndex = 0;
+                let pos = [0, 0];
+                let canMove = true;
+                let spiral = [matrix[pos[0]][pos[1]]];
+                let dirNames = Object.keys(directions);
+                while (canMove) {
+                    // Get direction params based on index
+                    let direction = directions[dirNames[dirIndex % dirNames.length]];
+                    for (let i = 0; i < pos.length; i++) {
+                        if (direction.mov[i] !== 0) {
+                            // Move
+                            let tmp = pos[i] + direction.mov[i];
+                            // Checks if outside bound
+                            if (tmp === direction.bound) {
+                                // Update new bound
+                                direction.bound -= direction.mov[i];
+                                // Changes direction
+                                dirIndex += 1;
+                            } else {
+                                pos[i] = tmp;
+                                // Save number
+                                spiral.push(matrix[pos[0]][pos[1]]);
+                                console.log(spiral);
+                            }
+                        }
+                    }
+                    // If all numbers saved, stops
+                    if (spiral.length === columns * rows) {
+                        canMove = false;
+                    }
+                }
+                return spiral;
+            }
+        }
+    }
+
+    /**
+     * 
+     * @param {string} type
+     * @param {string} file
+     * @param {string} server   
+     * @param {*} data 
+     */
+    solve(type, file, server, data) {
+        let dummyTries = 10;
+        let dummySuccess = 0;
+        if (type in this.solutions) {
+            // Test solver 10 times before solve contract
+            for (let i = 0; i < dummyTries; i++) {
+                let dummyFilename = this.ns.codingcontract.createDummyContract(type);
+                let dummyContract = this.ns.codingcontract.getContract(dummyFilename);
+                let dummySolution = this.solutions[type](dummyContract.data);
+                if (dummySolution) {
+                    try {
+                        let dummyReward = this.ns.codingcontract.attempt(dummySolution, dummyFilename);
+                        this.ns.rm(dummyFilename);
+                        if (dummyReward) {
+                            dummySuccess += 1;
+                        } else {
+                            this.ns.tprint("Incorrect solution for dummy contract");
+                            break;
+                        }
+                    }
+                    catch (e) {
+                        this.ns.tprint("Incorrect format for solution");
+                        this.ns.rm(dummyFilename);
+                        break;
+                    }
+                } else {
+                    this.ns.tprint("Invalid solution for dummy contract");
+                    this.ns.rm(dummyFilename);
+                    break;
+                }
+            }
+            if (dummySuccess === dummyTries) {
+                let solution = this.solutions[type](data);
+                let reward = this.ns.codingcontract.attempt(solution, file, server);
+                if (reward) {
+                    this.ns.tprint(`${file} solved!`);
+                    this.ns.tprint(reward);
+                }
+            }
+        }
+    }
+}
+
+const FLAGS = [
+    ["view", false],
+    ["solve", false]
+]
+
+/** @param {NS} ns */
+export async function main(ns) {
+    let utils = new Utils(ns);
+    ns.tprint(`\n${UI.generateBanner(ns, "CONTRACTS")}`);
+    utils.killOthers();
+
+    let cmd = ns.flags(FLAGS);
+
+    if (!cmd || (!cmd.view && !cmd.solve)) {
+        ns.tprint(`Allowed option: ${FLAGS.map(x => `--${x[0]}`).join(", ")}`);
+        ns.exit();
+    }
+
+    let network = new Network(ns);
+    let servers = network.getServers();
+    let contracts = [];
+    for (let server of servers) {
+        let files = ns.ls(server.name);
+        for (let j = 0; j < files.length; j++) {
+            let file = files[j];
+            if (file.endsWith(".cct")) {
+                if (server === "home") {
+                    ns.rm(file, "home");
+                    continue;
+                }
+                let contract = ns.codingcontract.getContract(file, server.name);
+                contracts.push({
+                    file: file,
+                    server: server.name,
+                    meta: contract
+                });
+            }
+        }
+    }
+    if (cmd.view) {
+        contracts.sort((a, b) => a.meta.type.localeCompare(b.meta.type))
+        let contractsView = "";
+        for (let contract of contracts) {
+            contractsView += UI.styleText(`${"=".repeat(50)}\n`, { color: "cyan", bold: true });
+            contractsView += UI.styleText(`Server: ${contract.server}\n`, { bold: true });
+            contractsView += UI.styleText(`File name: ${contract.file}\n`, { bold: true });
+            contractsView += UI.styleText(`Type: ${contract.meta.type}\n`, { bold: true });
+            contractsView += UI.styleText(`${"=".repeat(50)}\n\n`, { color: "cyan", bold: true });
+            contractsView += UI.styleText(`${contract.meta.description}\n\n`, { color: "red", bold: true });
+        }
+        ns.tprint(contractsView);
+    }
+    if (cmd.solve) {
+        let contractSolver = new ContractSolver(ns);
+        for (let contract of contracts) {
+            contractSolver.solve(contract.meta.type, contract.file, contract.server, contract.meta.data);
+        }
+    }
+}
+
+export function autocomplete() {
+    return FLAGS.map(x => `--${x[0]}`);
+}
