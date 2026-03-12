@@ -135,6 +135,29 @@ class ContractSolver {
 
             /**
              * @param {number[][]} matrix
+             * @returns {number} 
+             */
+            "Minimum Path Sum in a Triangle": function (matrix) {
+                let rows = matrix.length;
+                function findSum(posX, posY, path) {
+                    let _path = [...path].concat(matrix[posX][posY]);
+                    if (posX === rows - 1) {
+                        return _path.reduce((acc, x) => acc + x, 0);
+                    } else {
+                        let sumLeft = findSum(posX + 1, posY, _path);
+                        let sumRight = findSum(posX + 1, posY + 1, _path);
+                        if (sumLeft < sumRight) {
+                            return sumLeft;
+                        }
+                        return sumRight;
+                    }
+                }
+                let sum = findSum(0, 0, []);
+                return sum;
+            },
+
+            /**
+             * @param {number[][]} matrix
              * @return {number[]}
              */
             "Spiralize Matrix": function (matrix) {
