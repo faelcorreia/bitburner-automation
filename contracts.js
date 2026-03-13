@@ -281,23 +281,45 @@ class ContractSolver {
              */
             "Subarray with Maximum Sum": function (array) {
                 let maxSum = 0;
-                let maxStart = 0;
-                let maxFinish = 0;
                 for (let i = 0; i < array.length; i++) {
                     let sum = array[i];
-                    let start = i;
                     for (let j = i; j < array.length; j++) {
-                        let finish = j;
                         if (i !== j)
                             sum += array[j];
                         if (sum > maxSum) {
                             maxSum = sum;
-                            maxStart = start;
-                            maxFinish = finish;
                         }
                     }
                 }
                 return maxSum;
+            },
+
+            /**
+             * @param {number} int
+             * @returns {number} 
+             */
+            "Total Ways to Sum": function (int) {
+                let results = {}
+                function partitions(remainder, min) {
+                    let key = `${remainder}-${min}`;
+                    if (key in results) return results[key];
+                    let total = 0;
+                    if (remainder === min) {
+                        return 1;
+                    }
+                    else {
+                        for (let i = min; i <= remainder; i++) {
+                            total += partitions(remainder - min, i);
+                        }
+                    }
+                    results[key] = total;
+                    return total;
+                }
+                let total = 0;
+                for (let i = 1; i < int; i++) {
+                    total += partitions(int, i);
+                }
+                return total;
             },
 
             /**
@@ -362,12 +384,12 @@ class ContractSolver {
                     if (dummyReward) {
                         dummySuccess += 1;
                     } else {
-                        this.ns.tprint(`${type}: Incorrect solution for dummy contract ${i + 1}/${dummyTries}`);
+                        this.ns.tprint(UI.styleText(`${type}: Incorrect solution for dummy contract ${i + 1}/${dummyTries}`, { "bold": true, "color": "red" }));
                         break;
                     }
                 }
                 catch (e) {
-                    this.ns.tprint(`${type}: Incorrect solution format for dummy contract ${i + 1}/${dummyTries}`);
+                    this.ns.tprint(UI.styleText(`${type}: Incorrect solution format for dummy contract ${i + 1}/${dummyTries}`, { "bold": true, "color": "red" }));
                     this.ns.rm(dummyFilename);
                     break;
                 }
@@ -376,7 +398,7 @@ class ContractSolver {
                 let solution = this.solutions[type](data);
                 let reward = this.ns.codingcontract.attempt(solution, file, server);
                 if (reward) {
-                    this.ns.tprint(`${type} solved!`);
+                    this.ns.tprint(UI.styleText(`${type} solved!`, { "bold": true, "color": "green" }));
                     this.ns.tprint(reward);
                 }
             }
@@ -428,7 +450,7 @@ export async function main(ns) {
                 contractsView += UI.styleText(`File name: ${contract.file}\n`, { bold: true });
                 contractsView += UI.styleText(`Type: ${contract.meta.type}\n`, { bold: true });
                 contractsView += UI.styleText(`${"=".repeat(50)}\n\n`, { color: "cyan", bold: true });
-                contractsView += UI.styleText(`${contract.meta.description}\n\n`, { color: "red", bold: true });
+                contractsView += UI.styleText(`${contract.meta.description}\n\n`, { color: "yellow", bold: true });
             }
         }
         ns.tprint(contractsView);
