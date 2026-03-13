@@ -54,6 +54,29 @@ class ContractSolver {
             },
 
             /**
+             * @param {number[]} array
+             * @returns {number} 
+             */
+            "Array Jumping Game II": function (array) {
+                let min = 0;
+                function jump(i, total) {
+                    let n = array[i];
+                    if (i + n >= array.length - 1) {
+                        if (min === 0 || total + 1 < min) {
+                            min = total + 1;
+                        }
+                    }
+                    if (n !== 0) {
+                        for (let j = i + 1; j <= i + n && j < array.length; j++) {
+                            jump(j, total + 1);
+                        }
+                    }
+                }
+                jump(0, 0);
+                return min;
+            },
+
+            /**
              * @param {string} input 
              */
             "Compression I: RLE Compression": function (input) {
