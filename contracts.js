@@ -119,6 +119,26 @@ class ContractSolver {
             },
 
             /**
+             * @param {number} value 
+             */
+            "Find Largest Prime Factor": function (value) {
+                let largest;
+                for (let factor = 2; factor <= Math.sqrt(value); factor++) {
+                    if (value % factor === 0) {
+                        while (value % factor === 0) {
+                            value /= factor;
+                        }
+                        largest = factor;
+                        console.log(largest);
+                    }
+                }
+                if (value > 1) {
+                    largest = value;
+                }
+                return largest;
+            },
+
+            /**
              * @param {number[][]} matrix
              * @returns {number} 
              */
