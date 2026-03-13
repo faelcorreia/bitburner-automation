@@ -31,12 +31,10 @@ class ContractSolver {
             },
 
             /**
-             * TODO, still buggy
              * @param {number[]} array
              * @returns {number} 
              */
             "Array Jumping Game": function (array) {
-                let canReachLast = false;
                 function jump(i) {
                     let n = array[i];
                     if (i + n >= array.length - 1) {
@@ -47,13 +45,12 @@ class ContractSolver {
                     }
                     for (let j = i + 1; j <= i + n && j < array.length; j++) {
                         if (jump(j)) {
-                            canReachLast = true;
-                            break;
+                            return true;
                         }
                     }
+                    return false;
                 }
-                jump(0);
-                //return canReachLast ? 1 : 0;
+                return jump(0) ? 1 : 0;
             },
 
             /**
@@ -447,7 +444,7 @@ class ContractSolver {
                     }
                 }
                 catch (e) {
-                    this.ns.tprint(UI.styleText(`${type}: Incorrect solution format for dummy contract ${i + 1}/${dummyTries}`, { "bold": true, "color": "red" }));
+                    this.ns.tprint(UI.styleText(`${type}: Incorrect solution for dummy contract ${i + 1}/${dummyTries}\nInput: ${dummyContract.data}\nSolution: ${dummySolution}`, { "bold": true, "color": "red" }));
                     this.ns.rm(dummyFilename);
                     break;
                 }
