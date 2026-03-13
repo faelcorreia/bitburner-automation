@@ -124,6 +124,35 @@ class ContractSolver {
             },
 
             /**
+             * @param {[]} input
+             * @returns {string} 
+             */
+            "Encryption II: Vigenère Cipher": function (input) {
+                let plain_text = input[0];
+                let keyword = input[1];
+
+                let start = 'A'.charCodeAt(0);
+                let end = 'Z'.charCodeAt(0);
+
+                /**
+                 * @param {number} ch 
+                 * @param {number} k 
+                 */
+                function cipher(ch, k) {
+                    k = k - start;
+                    let _c = (ch + k) % (end + 1);
+                    _c = _c < start ? start + _c : _c;
+                    return String.fromCharCode(_c);
+                }
+
+                let cipher_text = "";
+                for (let i = 0; i < plain_text.length; i++) {
+                    cipher_text += cipher(plain_text.charCodeAt(i), keyword.charCodeAt(i % keyword.length));
+                }
+                return cipher_text;
+            },
+
+            /**
              * @param {[]} input 
              * @returns {string[]}
              */
