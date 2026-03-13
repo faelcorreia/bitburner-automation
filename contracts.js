@@ -31,6 +31,30 @@ class ContractSolver {
             },
 
             /**
+             * @param {number[]} prices 
+             * @returns {number} 
+             */
+            "Algorithmic Stock Trader II": function (prices) {
+                let position = -1;
+                let profit = 0;
+                for (let i = 0; i < prices.length; i++) {
+                    if (position !== -1) {
+                        // Sells if next price is less than actual or is the last price
+                        if ((i + 1 < prices.length && prices[i + 1] < prices[i]) || i + 1 === prices.length) {
+                            profit += prices[i] - prices[position];
+                            position = -1;
+                        }
+                    } else {
+                        // Buys if next price is great than actual
+                        if (i + 1 < prices.length && prices[i + 1] > prices[i]) {
+                            position = i;
+                        }
+                    }
+                }
+                return profit;
+            },
+
+            /**
              * @param {number[]} array
              * @returns {number} 
              */
