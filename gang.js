@@ -183,7 +183,7 @@ export async function main(ns) {
                     let powerGain = ns.gang.getGangInformation().power - oldPower;
                     if (oldPower !== 0 && powerGain !== 0) {
                         let enemyPowerGain = maxPowerEnemy - oldMaxPowerEnemy;
-                        if (enemyPowerGain > 0 && powerGain / enemyPowerGain <= 1) {
+                        if (enemyPowerGain > 0 && powerGain / enemyPowerGain <= 1.5) {
                             gainTerritoryCheck = 0;
                         }
                     }
