@@ -75,6 +75,29 @@ class ContractSolver {
                 return compressed;
             },
 
+            "Encryption I: Caesar Cipher": function (input) {
+                /** @type {string} */
+                let plain_text = input[0];
+                /** @type {number} */
+                let key = input[1];
+                let first = 'A'.charCodeAt(0);
+                let last = 'Z'.charCodeAt(0);
+                let cipher_text = "";
+                for (let i = 0; i < plain_text.length; i++) {
+                    if (plain_text[i] === " ")
+                        cipher_text += " ";
+                    else {
+                        let ch = plain_text.charCodeAt(i);
+                        let c_ch = ch - key;
+                        if (c_ch < first) {
+                            c_ch = last - ((first - c_ch) - 1)
+                        }
+                        cipher_text += String.fromCharCode(c_ch)
+                    }
+                }
+                return cipher_text;
+            },
+
             /**
              * @param {number[][]} matrix
              * @returns {number} 
@@ -96,6 +119,38 @@ class ContractSolver {
                 }
                 let sum = findSum(0, 0, []);
                 return sum;
+            },
+
+            /**
+             * TODO, not finalized
+             * @param {string} input
+             */
+            "Sanitize Parentheses in Expression": function (input) {
+                /** @param {string} tmpInput  */
+                function checkString(tmpInput) {
+                    let check = {
+                        open: 0,
+                        close: 0,
+                        others: 0,
+                        invalid: false,
+                    };
+                    if (tmpInput[0] === ")" || tmpInput[tmpInput.length - 1] === "(") {
+                        check.invalid = true;
+                    }
+                    for (let ch of tmpInput) {
+                        if (ch === "(") {
+                            check.open += 1;
+                        }
+                        else if (ch === ")") {
+                            check.close += 1;
+                        } else {
+                            check.others += 1;
+                        }
+                    }
+                    return check;
+                }
+                //ns.tprint(input);
+                //ns.tprint(checkString(input));
             },
 
             /**
@@ -295,6 +350,7 @@ class ContractSolver {
         let dummyTries = 50;
         let dummySuccess = 0;
         if (type in this.solutions) {
+            console.log(`Resolving ${type} - ${file}`)
             // Test solver 10 times before solve contract
             for (let i = 0; i < dummyTries; i++) {
                 let dummyFilename = this.ns.codingcontract.createDummyContract(type);
