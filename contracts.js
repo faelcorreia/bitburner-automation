@@ -323,6 +323,39 @@ class ContractSolver {
             },
 
             /**
+             * @param {number} int
+             * @returns {number} 
+             */
+            "Total Ways to Sum II": function (input) {
+                let results = {}
+                let int = input[0];
+                let set = input[1];
+                function partitions(remainder, minIndex) {
+                    let key = `${remainder}-${minIndex}`;
+                    if (key in results) return results[key];
+                    let total = 0;
+                    if (remainder === set[minIndex]) {
+                        return 1;
+                    }
+                    else {
+                        for (let i = minIndex; i < set.length; i++) {
+                            if (remainder - set[i] < 0) {
+                                break;
+                            }
+                            total += partitions(remainder - set[minIndex], i);
+                        }
+                    }
+                    results[key] = total;
+                    return total;
+                }
+                let total = 0;
+                for (let i = 0; i < set.length; i++) {
+                    total += partitions(int, i);
+                }
+                return total;
+            },
+
+            /**
              * @param {number[][]} matrix
              * @returns {number}
              */
