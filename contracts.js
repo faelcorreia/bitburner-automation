@@ -139,6 +139,44 @@ class ContractSolver {
             },
 
             /**
+             * @param {string} input 
+             */
+            "Generate IP Addresses": function (input) {
+                /** @param {string} ip  */
+                function isIP(ip) {
+                    let octets = ip.split(".");
+                    if (octets.length !== 4)
+                        return false;
+                    for (let octet of octets) {
+                        if (octet.length > 1 && octet[0] === "0")
+                            return false;
+                        let numberOctet = parseInt(octet);
+                        if (numberOctet < 0 || numberOctet > 255) {
+                            return false;
+                        }
+                    }
+                    return true;
+                }
+                let ips = [];
+                for (let i = 1; i < input.length; i++) {
+                    for (let j = i + 1; j < input.length; j++) {
+                        for (let k = j + 1; k < input.length; k++) {
+                            let subArrays = [];
+                            subArrays.push(input.slice(0, i));
+                            subArrays.push(input.slice(i, j));
+                            subArrays.push(input.slice(j, k));
+                            subArrays.push(input.slice(k));
+                            let ip = subArrays.join(".");
+                            if (isIP(ip)) {
+                                ips.push(ip);
+                            }
+                        }
+                    }
+                }
+                return ips;
+            },
+
+            /**
              * @param {number[][]} matrix
              * @returns {number} 
              */
