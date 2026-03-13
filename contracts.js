@@ -122,7 +122,6 @@ class ContractSolver {
             },
 
             /**
-             * TODO, not finalized
              * @param {string} input
              * @returns {string[]}
              */
