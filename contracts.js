@@ -124,33 +124,59 @@ class ContractSolver {
             /**
              * TODO, not finalized
              * @param {string} input
+             * @returns {string[]}
              */
             "Sanitize Parentheses in Expression": function (input) {
-                /** @param {string} tmpInput  */
                 function checkString(tmpInput) {
-                    let check = {
-                        open: 0,
-                        close: 0,
-                        others: 0,
-                        invalid: false,
-                    };
-                    if (tmpInput[0] === ")" || tmpInput[tmpInput.length - 1] === "(") {
-                        check.invalid = true;
-                    }
+                    let total = 0;
                     for (let ch of tmpInput) {
                         if (ch === "(") {
-                            check.open += 1;
+                            total += 1;
                         }
                         else if (ch === ")") {
-                            check.close += 1;
-                        } else {
-                            check.others += 1;
+                            total -= 1;
+                        }
+                        if (total < 0) {
+                            break;
                         }
                     }
-                    return check;
+                    return total === 0;
                 }
-                //ns.tprint(input);
-                //ns.tprint(checkString(input));
+                let solutions = new Set();
+                let queue = [input];
+                let newQueue = [];
+                while (queue.length > 0) {
+                    let _input = queue[0];
+                    queue.splice(0, 1);
+                    if (checkString(_input)) {
+                        solutions.add(_input);
+                    } else {
+                        for (let i = 0; i < _input.length; i++) {
+                            if (![")", "("].includes(_input[i])) {
+                                continue;
+                            }
+                            let substr = Array.from(_input);
+                            substr.splice(i, 1);
+                            substr = substr.join("");
+                            if (checkString(substr)) {
+                                solutions.add(substr);
+                            }
+                            if (substr.length > 2) {
+                                if (!newQueue.includes(substr)) {
+                                    newQueue.push(substr);
+                                }
+                            }
+                        }
+                    }
+                    if (queue.length === 0 && solutions.size === 0) {
+                        queue = newQueue;
+                        newQueue = [];
+                    }
+                }
+                if (solutions.size === 0) {
+                    solutions.add("");
+                }
+                return Array.from(solutions);
             },
 
             /**
@@ -405,7 +431,7 @@ class ContractSolver {
         let dummyTries = 50;
         let dummySuccess = 0;
         if (type in this.solutions) {
-            console.log(`Resolving ${type} - ${file}`)
+            console.log(`Resolving ${type} - ${file}`);
             // Test solver 10 times before solve contract
             for (let i = 0; i < dummyTries; i++) {
                 let dummyFilename = this.ns.codingcontract.createDummyContract(type);
@@ -417,7 +443,7 @@ class ContractSolver {
                     if (dummyReward) {
                         dummySuccess += 1;
                     } else {
-                        this.ns.tprint(UI.styleText(`${type}: Incorrect solution for dummy contract ${i + 1}/${dummyTries}`, { "bold": true, "color": "red" }));
+                        this.ns.tprint(UI.styleText(`${type}: Incorrect solution for dummy contract ${i + 1}/${dummyTries}\nInput: ${dummyContract.data}\nSolution: ${dummySolution}`, { "bold": true, "color": "red" }));
                         break;
                     }
                 }
