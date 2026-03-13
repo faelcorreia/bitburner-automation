@@ -78,6 +78,7 @@ class ContractSolver {
 
             /**
              * @param {string} input 
+             * @returns {string}
              */
             "Compression I: RLE Compression": function (input) {
                 let currentChar = input[0], run = 0;
@@ -95,6 +96,10 @@ class ContractSolver {
                 return compressed;
             },
 
+            /**
+             * @param {[]} input 
+             * @returns {string}
+             */
             "Encryption I: Caesar Cipher": function (input) {
                 /** @type {string} */
                 let plain_text = input[0];
@@ -116,6 +121,47 @@ class ContractSolver {
                     }
                 }
                 return cipher_text;
+            },
+
+            /**
+             * @param {[]} input 
+             * @returns {string[]}
+             */
+            "Find All Valid Math Expressions": function (input) {
+                let value = input[0];
+                let total = input[1];
+
+                /**
+                 * @param {string} digits
+                 * @param {number} target  
+                 */
+                function findExpressions(digits, target) {
+                    const solutions = [];
+
+                    function dfs(index, expression, value, last) {
+                        if (index === digits.length) {
+                            if (value === target) solutions.push(expression);
+                            return;
+                        }
+                        for (let len = 1; len <= digits.length - index; len++) {
+                            const str = digits.slice(index, index + len);
+                            if (str.length > 1 && str[0] === '0') break; // leading zero
+                            const num = parseInt(str);
+                            if (index === 0) {
+                                dfs(index + len, str, num, num);
+                            } else {
+                                dfs(index + len, expression + '+' + str, value + num, num);
+                                dfs(index + len, expression + '-' + str, value - num, -num);
+                                dfs(index + len, expression + '*' + str, value - last + last * num, last * num);
+                            }
+                        }
+                    }
+
+                    dfs(0, '', 0, 0);
+                    return solutions;
+                }
+                let solutions = findExpressions(value, total);
+                return solutions;
             },
 
             /**
@@ -520,12 +566,12 @@ class ContractSolver {
                     if (dummyReward) {
                         dummySuccess += 1;
                     } else {
-                        this.ns.tprint(UI.styleText(`${type}: Incorrect solution for dummy contract ${i + 1}/${dummyTries}\nInput: ${dummyContract.data}\nSolution: ${dummySolution}`, { "bold": true, "color": "red" }));
+                        this.ns.tprint(UI.styleText(`${type}: Incorrect solution for dummy contract ${i + 1}/${dummyTries}\nInput: ${dummyContract.data}`, { "bold": true, "color": "red" }));
                         break;
                     }
                 }
                 catch (e) {
-                    this.ns.tprint(UI.styleText(`${type}: Incorrect solution for dummy contract ${i + 1}/${dummyTries}\nInput: ${dummyContract.data}\nSolution: ${dummySolution}`, { "bold": true, "color": "red" }));
+                    this.ns.tprint(UI.styleText(`${type}: Incorrect solution for dummy contract ${i + 1}/${dummyTries}\nInput: ${dummyContract.data}`, { "bold": true, "color": "red" }));
                     this.ns.rm(dummyFilename);
                     break;
                 }
