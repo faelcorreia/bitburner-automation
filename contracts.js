@@ -121,6 +121,35 @@ class ContractSolver {
             },
 
             /**
+             * @param {string} compressed 
+             * @returns {string}
+             */
+            "Compression II: LZ Decompression": function (compressed) {
+                let uncompressed = "";
+                let chunkType1 = true;
+                for (let i = 0; i < compressed.length;) {
+                    let L = parseInt(compressed.charAt(i));
+                    if (L !== 0) {
+                        if (chunkType1) {
+                            uncompressed += compressed.substring(i + 1, i + 1 + L);
+                            i = i + 1 + L;
+                        } else {
+                            let X = compressed.charAt(i + 1);
+                            X = parseInt(X);
+                            for (let j = 0; j < L; j++) {
+                                uncompressed += uncompressed[uncompressed.length - X];
+                            }
+                            i += 2;
+                        }
+                    } else {
+                        i += 1;
+                    }
+                    chunkType1 = !chunkType1;
+                }
+                return uncompressed;
+            },
+
+            /**
              * @param {[]} input 
              * @returns {string}
              */
