@@ -126,11 +126,14 @@ export async function main(ns) {
         }
     }
     if (cmd.start) {
-        if (!ns.gang.inGang()) {
-            ns.tprint("Not in a gang");
-            ns.exit();
-        }
         utils.killOthers();
+        while (!ns.gang.inGang()) {
+            if (ns.heart.break() <= -54000) {
+                ns.gang.createGang("Slum Snakes");
+            } else {
+                await ns.sleep(60000);
+            }
+        }
         ns.tprint("Gang manager started");
         // Balanced task names for default
         let taskNames = ["Mug People", "Strongarm Civilians", "Armed Robbery"];
@@ -200,7 +203,7 @@ export async function main(ns) {
                         }
                     }
 
-                    if (gainTerritoryCheck === 100 && minWinClash < 0.99) {
+                    if (gainTerritoryCheck === 100 && minWinClash < 0.95) {
                         // If territory is not 100%, go to Territory Warfare                    
                         defaultTaskName = "Territory Warfare";
                     } else {
