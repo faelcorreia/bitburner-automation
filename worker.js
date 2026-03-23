@@ -9,6 +9,7 @@ export async function main(ns) {
 
     let factionsSorted = [
         "Slum Snakes",
+        "Daedalus",
         "CyberSec",
         "Tian Di Hui",
         "NiteSec",
@@ -16,7 +17,6 @@ export async function main(ns) {
         "Sector-12",
         "Aevum",
         "BitRunners",
-        "Daedalus",
         "Illuminati",
         "Tetrads",
         "The Syndicate",
